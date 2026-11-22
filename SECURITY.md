@@ -21,6 +21,10 @@ Ouvrez un signalement privé via l'onglet **Security → Report a vulnerability*
 
 **Contrôles automatiques** : `outils/test-securite.mjs` (fonctions serveur), recherche de clé API, CodeQL, `outils/verifier.js` et `outils/reparer.py` à chaque envoi.
 
+## Scripts intégrés
+
+Le jeu tient en un seul fichier avec des scripts intégrés. La CSP n'autorise **pas** `'unsafe-inline'` pour les scripts : chaque script en ligne est signé par son empreinte SHA-256 (`python3 outils/csp.py`, vérifié par `--verifier`), dans la balise meta comme dans l'en-tête Netlify. Seuls les styles en ligne restent autorisés.
+
 ## Limite connue
 
-Le jeu tient en un seul fichier avec des scripts intégrés : la CSP doit autoriser `'unsafe-inline'` pour les scripts. Le risque est compensé par l'échappement systématique des données affichées.
+`frame-ancestors` autorise aussi `*.netlify.app` et `*.netlify.com` pour l'aperçu intégré de Netlify : un autre site hébergé chez Netlify pourrait donc afficher le jeu dans un cadre. Le jeu ne contient ni compte ni paiement, le risque reste faible.
