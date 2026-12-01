@@ -89,11 +89,42 @@ jobs:
           node theme-android.mjs
           # icônes de l'application (générées depuis icone-512.png)
           cp -r src-tauri/icons/android/* android/app/src/main/res/ || true
-      - name: Construire l'APK
+      # L'APK de test est signé avec la clé d'envoi (secrets du dépôt), et non avec la
+      # clé de débogage : celle-ci est regénérée à chaque exécution, si bien qu'Android
+      # refusait d'installer une version par-dessus la précédente (« Appli non
+      # installée »). Avec une signature stable, les mises à jour passent.
+      - name: Numéro de version
+        working-directory: portage
+        run: |
+          NOM=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$NOM\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+      - name: Construire et signer l'APK
         working-directory: portage/android
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::warning::Secrets de signature absents : APK de débogage (ne s'installera pas par-dessus une autre version)."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk fort-enigma.apk
+            exit 0
+          fi
+          ./gradlew assembleRelease --no-daemon
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          "$ANDROID_HOME/build-tools/$BT/zipalign" -p -f 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligne.apk"
+          "$ANDROID_HOME/build-tools/$BT/apksigner" sign \
+            --ks "$RUNNER_TEMP/upload.jks" --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --ks-key-alias "$KS_ALIAS" --out fort-enigma.apk "$RUNNER_TEMP/aligne.apk"
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs fort-enigma.apk | head -3
+          rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/aligne.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: fort-enigma-Android
-          path: portage/android/app/build/outputs/apk/debug/*.apk
+          path: portage/android/fort-enigma.apk
           if-no-files-found: error
