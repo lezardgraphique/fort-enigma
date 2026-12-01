@@ -83,7 +83,13 @@ public class MainActivity extends BridgeActivity {
             Insets marges = fenetre.getInsets(
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
             );
-            vue.setPadding(marges.left, marges.top, marges.right, marges.bottom);
+            // Ne reposer les marges que si elles ont change : setPadding relance une mise
+            // en page, qui rappelle ce listener. Sans ce garde-fou, la WebView se remesure
+            // en boucle et l'image bat.
+            if (vue.getPaddingLeft() != marges.left || vue.getPaddingTop() != marges.top
+                || vue.getPaddingRight() != marges.right || vue.getPaddingBottom() != marges.bottom) {
+                vue.setPadding(marges.left, marges.top, marges.right, marges.bottom);
+            }
             return WindowInsetsCompat.CONSUMED;
         });
 
