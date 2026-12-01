@@ -85,6 +85,8 @@ jobs:
           node installer-widget.mjs
           # marges des barres système (sinon l'interface passe sous les pictos du bas)
           node insets-android.mjs
+          # fond sombre de la fenêtre (sinon éclair blanc au lancement)
+          node theme-android.mjs
           # icônes de l'application (générées depuis icone-512.png)
           cp -r src-tauri/icons/android/* android/app/src/main/res/ || true
       - name: Construire l'APK
