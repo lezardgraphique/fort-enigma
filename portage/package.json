@@ -21,5 +21,8 @@
   "devDependencies": {
     "@capacitor/cli": "8.6.0",
     "@tauri-apps/cli": "2.12.3"
+  },
+  "overrides": {
+    "tar": "^8.0.4"
   }
 }
