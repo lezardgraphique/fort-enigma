@@ -31,9 +31,21 @@ if (!xml.includes(vide)) {
   console.error("styles.xml inattendu : le fond @null du thème principal est introuvable.");
   process.exit(1);
 }
+// Les barres d'état et de navigation suivent sinon le mode clair du système
+// (thème parent DayNight) et s'affichent en blanc, illisibles sur un jeu sombre.
+// MainActivity les reteinte ensuite selon l'heure ; ces valeurs couvrent le lancement.
 xml = xml.replace(
   vide,
-  `<item name="android:windowBackground">${FOND}</item>\n        <item name="android:colorBackground">${FOND}</item>`
+  [
+    `<item name="android:windowBackground">${FOND}</item>`,
+    `<item name="android:colorBackground">${FOND}</item>`,
+    `<item name="android:statusBarColor">${FOND}</item>`,
+    `<item name="android:navigationBarColor">${FOND}</item>`,
+    `<item name="android:windowLightStatusBar">false</item>`,
+    `<item name="android:windowLightNavigationBar">false</item>`,
+    `<item name="android:enforceStatusBarContrast">false</item>`,
+    `<item name="android:enforceNavigationBarContrast">false</item>`
+  ].join("\n        ")
 );
 
 // 2. Écran de démarrage : fond sombre aussi sur Android 12+, qui ignore android:background.
