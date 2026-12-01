@@ -58,6 +58,7 @@ jobs:
           npx cap add android
           npx cap sync android
           node installer-widget.mjs   # widget de l'écran d'accueil
+          node insets-android.mjs     # marges des barres système (barre de navigation)
           python3 icones-android.py   # icône du Fort + écran de lancement
 
       - name: Numéro de version
