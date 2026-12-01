@@ -1,4 +1,4 @@
-package app.netlify.fortenigma;
+package paris.lzg.fortenigma;
 
 import java.util.Calendar;
 

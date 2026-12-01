@@ -1,4 +1,4 @@
-package app.netlify.fortenigma;
+package paris.lzg.fortenigma;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -17,7 +17,7 @@ import java.util.Calendar;
  * le téléphone, sans réseau. Un appui ouvre le jeu.
  */
 public class FortWidget extends AppWidgetProvider {
-    static final String MAJ = "app.netlify.fortenigma.FORT_WIDGET_MAJ";
+    static final String MAJ = "paris.lzg.fortenigma.FORT_WIDGET_MAJ";
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {

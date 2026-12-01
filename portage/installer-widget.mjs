@@ -16,7 +16,7 @@ const manifeste = join(main, "AndroidManifest.xml");
 let m = readFileSync(manifeste, "utf8");
 if (!m.includes(".FortWidget")) {
   const recepteur = `
-        <receiver android:name="app.netlify.fortenigma.FortWidget" android:exported="false" android:label="@string/fort_widget_nom">
+        <receiver android:name="paris.lzg.fortenigma.FortWidget" android:exported="false" android:label="@string/fort_widget_nom">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIME_SET" />

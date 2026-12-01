@@ -1,5 +1,5 @@
 {
-  "appId": "app.netlify.fortenigma",
+  "appId": "paris.lzg.fortenigma",
   "appName": "Fort Énigma",
   "webDir": "www",
   "server": { "androidScheme": "https" },

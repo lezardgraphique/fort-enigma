@@ -28,4 +28,4 @@
 ## Points d'attention
 - **Je n'ai pas pu compiler l'AAB ici** (le SDK Android n'est pas accessible depuis mon environnement) : le workflow est à lancer chez toi. J'ai en revanche généré le projet Capacitor et vérifié que icônes, écran de lancement, mode Play, numéro de version et CSP s'appliquent correctement.
 - **Captures d'écran** : celles fournies sont des visuels promotionnels faits avec les décors du jeu. Google préfère des captures réelles : prends-en 4 à 8 sur un téléphone avec l'APK et remplace-les.
-- Le champ `applicationId` est `app.netlify.fortenigma` (défini dans `portage/capacitor.config.json`) : il est **définitif** une fois publié sur Google Play. Change-le avant le premier envoi si tu veux un identifiant plus propre.
+- Le champ `applicationId` est `paris.lzg.fortenigma` (défini dans `portage/capacitor.config.json`, et repris dans `portage/src-tauri/tauri.conf.json`, `portage/installer-widget.mjs` et le paquet Java du widget sous `portage/widget-android/java/paris/lzg/fortenigma/`). Il devient **définitif** dès la première publication sur Google Play : ne le change plus après.
