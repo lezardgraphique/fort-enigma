@@ -1,0 +1,92 @@
+name: Google Play (AAB signé)
+
+# Construit le paquet .aab à envoyer dans la Google Play Console.
+# À lancer à la main : onglet Actions → « Google Play (AAB signé) » → Run workflow.
+# Le fichier est à télécharger en bas de la page de l'exécution (« Artifacts »).
+#
+# Secrets GitHub à créer une fois (Settings → Secrets and variables → Actions) :
+#   ANDROID_KEYSTORE_BASE64    le fichier .jks encodé en base64 (voir play-store/LISEZMOI.md)
+#   ANDROID_KEYSTORE_PASSWORD  mot de passe du keystore
+#   ANDROID_KEY_ALIAS          alias de la clé (ex. fort-enigma)
+#   ANDROID_KEY_PASSWORD       mot de passe de la clé
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode (entier, doit augmenter à chaque envoi sur Google Play). Vide = numéro d'exécution."
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    name: Android App Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les secrets de signature
+        run: |
+          for v in KS_B64 KS_PASS KS_ALIAS KEY_PASS; do
+            if [ -z "${!v}" ]; then echo "::error::Secret manquant : $v (voir play-store/LISEZMOI.md)"; exit 1; fi
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Pillow (génération des icônes)
+        run: pip install pillow
+
+      - name: Préparer le jeu et le projet Android
+        working-directory: portage
+        run: |
+          npm ci
+          node preparer.mjs
+          node mode-play.mjs          # masque les liens de pourboire Ko-fi dans l'appli
+          npx cap add android
+          npx cap sync android
+          node installer-widget.mjs   # widget de l'écran d'accueil
+          python3 icones-android.py   # icône du Fort + écran de lancement
+
+      - name: Numéro de version
+        working-directory: portage
+        run: |
+          NOM=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          CODE="${{ github.event.inputs.version_code }}"
+          [ -z "$CODE" ] && CODE="${{ github.run_number }}"
+          sed -i "s/versionCode 1/versionCode $CODE/; s/versionName \"1.0\"/versionName \"$NOM\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+          echo "versionCode=$CODE versionName=$NOM"
+
+      - name: Construire l'AAB
+        working-directory: portage/android
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Signer l'AAB
+        working-directory: portage/android
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$KS_ALIAS"
+          jarsigner -verify "$AAB" | head -3
+          cp "$AAB" fort-enigma-play.aab
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fort-enigma-play-aab
+          path: portage/android/fort-enigma-play.aab
+          if-no-files-found: error
