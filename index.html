@@ -264,6 +264,33 @@ html.appli-android:not(#_a):not(#_b):not(#_c) #app .frame.frame{
 html.appli-android:not(#_a):not(#_b):not(#_c) .frame.transition-card{
   background:linear-gradient(175deg,rgba(20,23,32,.96),rgba(11,13,20,.98))!important;
 }
+/* Clignotement des coins de la carte. Deux causes, toutes deux propres a la WebView :
+   (1) will-change promeut chaque element en couche separee ; a plusieurs dizaines, la
+       memoire graphique sature et Android redessine des couches au hasard, ce qui se voit
+       surtout la ou il y a un arrondi a remasquer (les coins) ;
+   (2) les ombres portees (drop-shadow) des lanternes d'angle sont recalculees a chaque
+       image, et elles debordent precisement sur ces coins.
+   On rend donc les couches au navigateur et on remplace l'ombre portee des lanternes par
+   une lueur peinte, bien moins couteuse. Les lanternes restent visibles et animees. */
+html.appli-android:not(#_a):not(#_b):not(#_c) *{
+  will-change:auto!important;
+}
+html.appli-android:not(#_a):not(#_b):not(#_c) .lantern,
+html.appli-android:not(#_a):not(#_b):not(#_c) .lantern-top-left,
+html.appli-android:not(#_a):not(#_b):not(#_c) .lantern-top-right,
+html.appli-android:not(#_a):not(#_b):not(#_c) .lantern-bottom-left,
+html.appli-android:not(#_a):not(#_b):not(#_c) .lantern-bottom-right{
+  filter:none!important;
+}
+/* Reflets de verre des coins : deux degrades radiaux poses DERRIERE la carte
+   (z-index:-1). Peindre derriere son propre parent oblige Android a refaire la pile
+   des que la carte bouge, et c'est exactement la que le clignotement se voit. */
+html.appli-android:not(#_a):not(#_b):not(#_c) .frame::before,
+html.appli-android:not(#_a):not(#_b):not(#_c) .frame::after,
+html.appli-android:not(#_a):not(#_b):not(#_c) #app .frame.frame::before,
+html.appli-android:not(#_a):not(#_b):not(#_c) #app .frame.frame::after{
+  display:none!important;
+}
 </style>
 <style id="fort-nouvelle-epreuve">#nouvelleEpreuve{position:fixed;inset:0;z-index:99600;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,8,14,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transition:opacity .22s;pointer-events:none;}#nouvelleEpreuve.ouvert{opacity:1;pointer-events:auto;}#nouvelleEpreuve .ne-carte{width:min(460px,100%);max-height:calc(var(--vph,100vh) - 32px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid rgba(212,175,55,.55);background:linear-gradient(160deg,rgba(32,36,50,.98),rgba(16,19,28,.98));box-shadow:0 18px 50px rgba(0,0,0,.55);}#nouvelleEpreuve .ne-carte::-webkit-scrollbar{width:0;display:none;}#nouvelleEpreuve .ne-tete{display:flex;align-items:center;gap:10px;}#nouvelleEpreuve .ne-titre{flex:1;font-family:Cinzel,Georgia,serif;color:#f4d03f;font-weight:700;}#nouvelleEpreuve .ne-fermer{border:0;background:transparent;color:#bbb;font-size:1.3rem;line-height:1;cursor:pointer;}#nouvelleEpreuve .ne-texte{margin:0;font-size:.85rem;color:var(--parchment,#f2e6d0);opacity:.9;}#nouvelleEpreuve .ne-liste{display:flex;flex-direction:column;gap:6px;}#nouvelleEpreuve .ne-epreuve{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.3);background:rgba(212,175,55,.07);}#nouvelleEpreuve .ne-ic{font-size:1.1rem;}#nouvelleEpreuve .ne-nom{color:#f4d03f;font-size:.88rem;}#nouvelleEpreuve .ne-actions{display:flex;flex-direction:column;gap:8px;margin-top:2px;}#nouvelleEpreuve .ne-note{margin:0;font-size:.72rem;opacity:.6;text-align:center;color:var(--parchment,#f2e6d0);}#bandeauEssai{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--topbar-h,0px) + 4px);z-index:9300;display:flex;align-items:center;gap:10px;padding:5px 12px;border-radius:999px;border:1px solid rgba(120,220,160,.55);background:rgba(14,32,24,.94);color:#bdf3d4;font-size:.74rem;box-shadow:0 4px 14px rgba(0,0,0,.4);}#bandeauEssai .be-quitter{border:0;background:rgba(120,220,160,.16);color:#bdf3d4;border-radius:999px;padding:3px 10px;font-size:.72rem;cursor:pointer;}</style>
 <style id="fort-mecaniques-style">.atl-seq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:.7rem 0;}.atl-seq-btn{aspect-ratio:1/1;font-size:1.5rem;border-radius:12px;cursor:pointer;border:1px solid var(--app-edge,rgba(212,175,55,.5));background-image:var(--app-face,linear-gradient(160deg,#2b3244,#171c27));color:var(--parchment,#f2e6d0);transition:transform .1s,box-shadow .18s,filter .18s;}.atl-seq:not(.actif) .atl-seq-btn{opacity:.75;pointer-events:none;}.atl-seq-btn.brille{filter:brightness(1.9);box-shadow:0 0 16px var(--app-glow,rgba(212,175,55,.7));transform:scale(1.06);}.atl-tri{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:.7rem 0;}.atl-tri-piece{min-width:56px;padding:.6rem .5rem;border-radius:10px;cursor:pointer;font-variant-numeric:tabular-nums;font-size:1rem;border:1px solid var(--app-edge,rgba(212,175,55,.5));background-image:var(--app-face,linear-gradient(160deg,#2b3244,#171c27));color:var(--parchment,#f2e6d0);}.atl-tri-piece.choisi{box-shadow:0 0 14px var(--app-glow,rgba(212,175,55,.8));transform:translateY(-3px);}.atl-pression{position:relative;height:min(42vh,190px);width:min(19vw,74px);margin:.7rem auto;border-radius:12px;overflow:hidden;border:1px solid var(--app-edge,rgba(212,175,55,.5));background-image:var(--app-face,linear-gradient(160deg,#2b3244,#171c27));}.atl-pression-bande{position:absolute;left:0;right:0;background:rgba(120,220,160,.22);border-top:1px solid rgba(150,255,190,.6);border-bottom:1px solid rgba(150,255,190,.6);}.atl-pression-curseur{position:absolute;left:50%;transform:translate(-50%,50%);width:26px;height:26px;border-radius:50%;background:rgba(255,226,150,.9);box-shadow:0 0 12px rgba(255,214,130,.8);}.atl-pression-curseur.dedans{background:rgba(150,255,190,.95);box-shadow:0 0 16px rgba(120,255,180,.9);}</style>
