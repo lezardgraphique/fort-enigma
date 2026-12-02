@@ -4,13 +4,17 @@
    - Icônes et manifeste : cache d'abord, rafraîchis en arrière-plan.
    - Météo, géolocalisation et chat du Gardien : jamais mis en cache, le jeu
      a déjà ses solutions de repli hors connexion. */
-const VERSION = 'fort-enigma-v79';
+const VERSION = 'fort-enigma-v80';
 const NOYAU = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-masquable-512.png', './favicon.ico', './favicon-32.png', './embleme-fort-enigma.png', './logo-fort-enigma-chargement.webp'];
+// Décors haute définition : ils étaient encodés dans index.html (lui-même préchargé
+// ci-dessus), donc les précharger ici ne télécharge pas un octet de plus qu'avant,
+// et les lancements suivants n'ont plus à les retélécharger avec la page.
+const DECORS = ['./decors/accueil_jour_L.webp', './decors/accueil_jour_P.webp', './decors/accueil_nuit_L.webp', './decors/accueil_nuit_P.webp', './decors/accueil_soir_L.webp', './decors/accueil_soir_P.webp', './decors/desert_L.webp', './decors/desert_P.webp', './decors/foraine_L.webp', './decors/foraine_P.webp', './decors/fort_L.webp', './decors/fort_P.webp', './decors/intro_L.webp', './decors/intro_P.webp', './decors/jungle_L.webp', './decors/jungle_P.webp', './decors/manoir_L.webp', './decors/manoir_P.webp', './decors/neon_L.webp', './decors/neon_P.webp', './decors/nocturne_L.webp', './decors/nocturne_P.webp', './decors/nordique_L.webp', './decors/nordique_P.webp', './decors/pirate_L.webp', './decors/pirate_P.webp', './decors/steampunk_L.webp', './decors/steampunk_P.webp', './decors/tresor_L.webp', './decors/tresor_P.webp'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VERSION)
-      .then((c) => Promise.all(NOYAU.map((u) => c.add(u).catch(() => null))))
+      .then((c) => Promise.all(NOYAU.concat(DECORS).map((u) => c.add(u).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
