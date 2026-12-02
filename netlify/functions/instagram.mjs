@@ -42,6 +42,24 @@ export async function mettreAJour(store) {
   const img = await fetch(src);
   if (!img.ok) return;
   await store.set("image", new Uint8Array(await img.arrayBuffer()), { metadata: { type: img.headers.get("content-type") || "image/jpeg" } });
+  // Photo de profil, pour la vignette du panneau. Son URL expire côté Instagram :
+  // on garde l'image elle-même, comme pour le post. Un échec ici ne doit pas
+  // empêcher l'enregistrement du post : le panneau sait se passer de l'avatar.
+  try {
+    const rp = await fetch(`${API}/me?fields=username,profile_picture_url&access_token=${encodeURIComponent(jeton)}`);
+    if (rp.ok) {
+      const prof = await rp.json();
+      if (prof.profile_picture_url) {
+        const av = await fetch(prof.profile_picture_url);
+        if (av.ok) {
+          await store.set("avatar", new Uint8Array(await av.arrayBuffer()), {
+            metadata: { type: av.headers.get("content-type") || "image/jpeg" },
+          });
+        }
+      }
+    }
+  } catch (e) {}
+
   await store.setJSON("post", {
     compte: post.username || "",
     legende: (post.caption || "").slice(0, 300),
@@ -54,8 +72,9 @@ export async function mettreAJour(store) {
 export default async (req) => {
   const store = getStore("instagram");
   const url = new URL(req.url);
-  if (url.searchParams.has("image")) {
-    const b = await store.getWithMetadata("image", { type: "arrayBuffer" });
+  if (url.searchParams.has("image") || url.searchParams.has("avatar")) {
+    const cle = url.searchParams.has("avatar") ? "avatar" : "image";
+    const b = await store.getWithMetadata(cle, { type: "arrayBuffer" });
     if (!b) return new Response("", { status: 404 });
     return new Response(b.data, { headers: { "content-type": b.metadata.type, "cache-control": "public, max-age=3600" } });
   }
@@ -63,7 +82,14 @@ export default async (req) => {
   // aucun post encore récupéré : réponse vide (et non 404), pour ne pas compter comme une ressource en erreur
   if (!p) return Response.json({}, { headers: { "cache-control": "public, max-age=600" } });
   return Response.json(
-    { image: `/.netlify/functions/instagram?image=${encodeURIComponent(p.v)}`, compte: p.compte, legende: p.legende, quand: depuis(p.date), lien: /^https:\/\/www\.instagram\.com\//.test(p.lien) ? p.lien : "" },
+    {
+      image: `/.netlify/functions/instagram?image=${encodeURIComponent(p.v)}`,
+      avatar: `/.netlify/functions/instagram?avatar=${encodeURIComponent(p.v)}`,
+      compte: p.compte,
+      legende: p.legende,
+      quand: depuis(p.date),
+      lien: /^https:\/\/www\.instagram\.com\//.test(p.lien) ? p.lien : "",
+    },
     { headers: { "cache-control": "public, max-age=600" } },
   );
 };
