@@ -11,6 +11,11 @@
 //                     (créateur ou entreprise), avec la permission instagram_business_basic.
 // Le jeton est prolongé automatiquement (refresh_access_token) une fois par semaine.
 import { getStore } from "@netlify/blobs";
+// L'application installée appelle ce service depuis sa propre origine
+// (https://localhost, capacitor://localhost…) : sans ces en-têtes, le navigateur
+// bloque la réponse, le panneau reste vide et le Gardien signale un service
+// injoignable à chaque tentative.
+import { preflight, avecCors } from "../lib/vigie.mjs";
 
 const API = "https://graph.instagram.com";
 
@@ -70,6 +75,12 @@ export async function mettreAJour(store) {
 }
 
 export default async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
+  return avecCors(req, await servir(req));
+};
+
+async function servir(req) {
   const store = getStore("instagram");
   const url = new URL(req.url);
   if (url.searchParams.has("image") || url.searchParams.has("avatar")) {
@@ -92,4 +103,4 @@ export default async (req) => {
     },
     { headers: { "cache-control": "public, max-age=600" } },
   );
-};
+}
