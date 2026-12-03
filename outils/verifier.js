@@ -285,6 +285,27 @@ async function controlerFormat(navigateur, vp) {
   });
   if (menu.err || !menu.ok) ko('menu ☰ : le Registre du Fort ne s\'ouvre pas' + (menu.err ? ' (' + menu.err + ')' : ''));
   else ok('menu ☰ : le Registre du Fort s\'ouvre, en partie comme hors partie');
+
+  /* 12 — le texte du chat n'est jamais interprété comme du HTML */
+  const chat = await page.evaluate(async () => {
+    const strip = window.__strip;
+    try {
+      window.__strip = (v) => String(v);
+      openMasterChat();
+      const input = document.getElementById('masterChatInput');
+      input.value = '<img data-chat-xss="1">';
+      document.getElementById('masterChatSend').click();
+      await new Promise((r) => setTimeout(r, 450));
+      const log = document.getElementById('masterChatLog');
+      return !log.querySelector('img') && log.textContent.includes('<img data-chat-xss="1">');
+    } finally {
+      window.__strip = strip;
+      const box = document.getElementById('masterChat');
+      if (box) box.remove();
+    }
+  });
+  if (!chat) ko('chat : le texte utilisateur est interprété comme HTML');
+  else ok('chat : le texte utilisateur reste du texte');
   await page.close();
 }
 
