@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fort Énigma : widget de l'écran d'accueil -->
+<!-- Fort Énigma : widget de l'écran d'accueil, format complet (4 x 2 et plus).
+     La ligne « fw_progres » ne paraît que sur les formats hauts. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/fw_racine"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/fort_widget_fond_nuit"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,8 +16,9 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:id="@+id/fw_blason"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:contentDescription="@null"
             android:src="@mipmap/ic_launcher" />
 
@@ -31,7 +33,7 @@
             android:text="@string/fort_widget_nom"
             android:textAllCaps="true"
             android:textColor="#F4D03F"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
@@ -40,45 +42,77 @@
             android:layout_height="wrap_content"
             android:background="@drawable/fort_widget_bouton"
             android:paddingStart="12dp"
-            android:paddingTop="5dp"
+            android:paddingTop="4dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="5dp"
-            android:text="Jouer ▸"
+            android:paddingBottom="4dp"
+            android:text="@string/fort_widget_jouer"
             android:textColor="#1A1206"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <TextView
-        android:id="@+id/fw_etat"
+        android:id="@+id/fw_voix"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="serif"
+        android:maxLines="2"
+        android:text="@string/fort_widget_voix_exemple"
+        android:textColor="#F3EAD3"
+        android:textSize="14sp"
+        android:textStyle="italic" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:fontFamily="serif"
-        android:maxLines="1"
-        android:text="🌙 Le Fort est fermé"
-        android:textColor="#F3EAD3"
-        android:textSize="17sp"
-        android:textStyle="bold" />
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/fw_minuteur_titre"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:letterSpacing="0.08"
+            android:maxLines="1"
+            android:text="@string/fort_widget_avant_la_nuit"
+            android:textAllCaps="true"
+            android:textColor="#8A93C8"
+            android:textSize="10sp" />
+
+        <Chronometer
+            android:id="@+id/fw_compte"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="#F4D03F"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/fw_passage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:maxLines="2"
-        android:text="Cette nuit, on entre par la poterne de la mer 🌊"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/fort_widget_passage_exemple"
         android:textColor="#E8DCC0"
-        android:textSize="13sp" />
+        android:textSize="12sp" />
 
     <TextView
-        android:id="@+id/fw_foire"
+        android:id="@+id/fw_progres"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
+        android:ellipsize="end"
         android:maxLines="2"
-        android:text="🎪 Derrière les remparts, la Foire secrète est ouverte"
         android:textColor="#C9B98F"
-        android:textSize="12sp"
-        android:textStyle="italic" />
+        android:textSize="11sp"
+        android:visibility="gone" />
 </LinearLayout>

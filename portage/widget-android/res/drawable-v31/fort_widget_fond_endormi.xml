@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le Fort assoupi : trois jours sans visite, les torches sont froides. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#23242C" android:endColor="#14151A" />
+    <stroke android:width="1.5dp" android:color="#4A4535" />
+    <corners android:radius="@android:dimen/system_app_widget_background_radius" />
+</shape>

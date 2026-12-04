@@ -6,8 +6,13 @@ import java.util.Calendar;
  * Fort Énigma — calendrier du Fort, pour le widget.
  * Même calcul que la couche fort-effraction du jeu : le passage d'une nuit est
  * tiré à partir de la date du soir qui l'a commencée, jamais deux soirs de suite
- * le même. (Le jeu remplace aussi la poterne par le souterrain les soirs
- * d'orage ; le widget ne connaît pas la météo du jeu et ne le fait pas.)
+ * le même.
+ *
+ * Ce tirage ne suffit pourtant pas à lui seul : le jeu remplace la poterne par
+ * le souterrain les soirs d'orage, et le widget ne connaît pas la météo. Il
+ * préfère donc toujours le passage que le jeu a résolu et déposé dans
+ * l'instantané ({@link #passageSelonLeJeu}), et ne retombe sur son propre
+ * tirage que faute de mieux.
  */
 public final class FortSoir {
     private FortSoir() {}
@@ -57,6 +62,33 @@ public final class FortSoir {
         Calendar j = (Calendar) maintenant.clone();
         if (maintenant.get(Calendar.HOUR_OF_DAY) < 6) j.add(Calendar.DAY_OF_MONTH, -1);
         return passagePourLeSoirDu(j);
+    }
+
+    /** Le soir auquel appartient la nuit en cours, au format aaaa-mm-jj. */
+    public static String soirCourant(Calendar maintenant) {
+        Calendar j = (Calendar) maintenant.clone();
+        if (maintenant.get(Calendar.HOUR_OF_DAY) < 6) j.add(Calendar.DAY_OF_MONTH, -1);
+        return String.format("%04d-%02d-%02d", j.get(Calendar.YEAR), j.get(Calendar.MONTH) + 1, j.get(Calendar.DAY_OF_MONTH));
+    }
+
+    /** Indice d'un passage d'après son nom, ou -1 s'il est inconnu. */
+    public static int indiceDe(String mode) {
+        if (mode == null) return -1;
+        for (int i = 0; i < ORDRE.length; i++) if (ORDRE[i].equals(mode)) return i;
+        return -1;
+    }
+
+    /**
+     * Le passage à annoncer : celui que le jeu a résolu s'il vaut encore pour
+     * ce soir (la météo y est prise en compte), sinon le tirage local.
+     */
+    public static int passageSelonLeJeu(FortPont pont, Calendar maintenant) {
+        if (pont != null && pont.passage != null
+            && soirCourant(maintenant).equals(pont.passageSoir)) {
+            int i = indiceDe(pont.passage);
+            if (i >= 0) return i;
+        }
+        return passageAnnonce(maintenant);
     }
 
     /** Prochain changement d'affichage : 6 h ou 18 h. */

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fort Énigma : widget de l'écran d'accueil, format sceau (1 x 1).
+     Le trousseau de la partie en cours, et rien d'autre. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fw_racine"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/fort_widget_fond_nuit"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <TextView
+        android:id="@+id/fw_sceau"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="@string/fort_widget_sceau_cle"
+        android:textSize="22sp" />
+
+    <TextView
+        android:id="@+id/fw_sceau_compte"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:fontFamily="serif"
+        android:maxLines="1"
+        android:textColor="#F4D03F"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+</LinearLayout>

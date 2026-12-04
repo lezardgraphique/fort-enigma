@@ -1,5 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Tous les textes du widget. Rien n'est écrit en dur dans le Java : c'est ici
+     qu'on relit les phrases du Gardien, et ici qu'on les traduirait. -->
 <resources>
     <string name="fort_widget_nom">Fort Énigma</string>
-    <string name="fort_widget_description">Le Fort est-il ouvert ? Par où entrer cette nuit ? La Foire secrète vous attend.</string>
+    <string name="fort_widget_description">Le Fort est-il ouvert ? Par où entrer cette nuit ? Le Gardien vous attend.</string>
+
+    <!-- boutons et libellés -->
+    <string name="fort_widget_jouer">Jouer ▸</string>
+    <string name="fort_widget_effraction">Tenter l’effraction ▸</string>
+    <string name="fort_widget_revenir">Revenir ▸</string>
+    <string name="fort_widget_avant_la_nuit">La nuit tombe dans</string>
+    <string name="fort_widget_avant_le_jour">Le Fort rouvre dans</string>
+    <string name="fort_widget_sceau_cle">🗝️</string>
+
+    <!-- le passage de la nuit -->
+    <string name="fort_widget_passage_nuit">Cette nuit, on entre par %1$s %2$s</string>
+    <string name="fort_widget_passage_soir">Ce soir, on entrera par %1$s %2$s</string>
+    <string name="fort_widget_passage_exemple">Cette nuit, on entre par la poterne de la mer 🌊</string>
+
+    <!-- ce que le widget dit de la partie -->
+    <string name="fort_widget_contrat">📜 %1$s — %2$d/%3$d</string>
+    <string name="fort_widget_contrat_fait">🏆 Contrat du jour accompli</string>
+    <string name="fort_widget_partie">🗝️ %1$d clés · %2$d épreuves sur %3$d</string>
+    <string name="fort_widget_serie">🔥 %1$d soirs de suite</string>
+    <string name="fort_widget_cles_compte">%1$d</string>
+
+    <!-- descriptions pour la synthèse vocale -->
+    <string name="fort_widget_lecture">Fort Énigma. %1$s %2$s</string>
+    <string name="fort_widget_lecture_cle">Fort Énigma, trousseau : %1$d clés.</string>
+
+    <string name="fort_widget_voix_exemple">« Je t’ai attendu, hier soir. »</string>
+
+    <!-- La voix du Gardien. Une ligne est tirée dans le registre qui
+         correspond à la situation, et tient la journée entière. -->
+    <string-array name="fort_voix_jour">
+        <item>« Le Fort est ouvert. Entre, si le cœur t’en dit. »</item>
+        <item>« Les épreuves sont prêtes. Elles ne s’impatientent pas. »</item>
+        <item>« Beau jour pour perdre une clé. »</item>
+        <item>« Le père Fouras a encore caché ses énigmes. »</item>
+    </string-array>
+    <string-array name="fort_voix_nuit">
+        <item>« Les portes sont closes. Il reste les ombres. »</item>
+        <item>« À cette heure, on n’entre plus. On s’introduit. »</item>
+        <item>« La Foire secrète a ouvert derrière les remparts. »</item>
+        <item>« Je ne dors pas. Ne compte pas là-dessus. »</item>
+    </string-array>
+    <string-array name="fort_voix_absence">
+        <item>« Je t’ai attendu, hier soir. »</item>
+        <item>« Les torches ont brûlé pour rien. »</item>
+        <item>« Le Fort tient toujours debout. Sans toi. »</item>
+    </string-array>
+    <string-array name="fort_voix_oubli">
+        <item>« J’ai cessé de compter les soirs. »</item>
+        <item>« La poussière s’est installée. Elle est bonne locataire. »</item>
+        <item>« Ton nom est quelque part dans mes registres. Quelque part. »</item>
+    </string-array>
+    <string-array name="fort_voix_cles">
+        <item>« %1$d clés. La suivante ne s’offrira pas. »</item>
+        <item>« %1$d clés au trousseau. Le Coffre reste muet. »</item>
+        <item>« Tu avances. Je note. »</item>
+    </string-array>
+    <string-array name="fort_voix_trousseau">
+        <item>« Toutes les clés. Le Coffre n’attend plus que toi. »</item>
+        <item>« Le trousseau est complet. Nous verrons bien. »</item>
+    </string-array>
+    <string-array name="fort_voix_serie">
+        <item>« %1$d soirs de suite. Le Fort s’habitue à toi. »</item>
+        <item>« Encore toi. Je commence à te reconnaître. »</item>
+    </string-array>
+    <string-array name="fort_voix_contrat_fait">
+        <item>« Voilà un aventurier qui tient parole. »</item>
+        <item>« Contrat honoré. Je m’en souviendrai. »</item>
+    </string-array>
 </resources>

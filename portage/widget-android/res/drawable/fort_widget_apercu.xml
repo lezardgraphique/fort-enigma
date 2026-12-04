@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aperçu montré dans le sélecteur de widgets d'Android 11 et avant, qui ne
+     sait pas afficher une vraie mise en page. Il évoque le widget : le cadre
+     de nuit cerclé d'or, le bouton, et les lignes de texte. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#1A1F45" android:endColor="#0F121A" />
+            <stroke android:width="2dp" android:color="#C9A227" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="78dp"
+        android:left="14dp"
+        android:right="86dp"
+        android:top="14dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#F4D03F" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="76dp"
+        android:left="92dp"
+        android:right="14dp"
+        android:top="10dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#F4D03F" android:endColor="#C9A227" />
+            <corners android:radius="99dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="52dp"
+        android:left="14dp"
+        android:right="22dp"
+        android:top="40dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#F3EAD3" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="34dp"
+        android:left="14dp"
+        android:right="60dp"
+        android:top="58dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#E8DCC0" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="14dp"
+        android:left="14dp"
+        android:right="110dp"
+        android:top="80dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#8A93C8" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+</layer-list>
