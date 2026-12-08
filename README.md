@@ -1167,6 +1167,7 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Doublons égarés** : 4 par jour, cachés dans le décor (+3 chacun, +5 pour les 4), versés dans la réserve du Marché du Fort (`fort-v2-bank`). L'un ne se voit qu'à la lanterne.
 - **Lanterne** : le soir et la nuit, la souris éclaire la scène.
 - **Stands** : Roue de la Fortune et Coup de maillet, 3 parties par jour, 0 à 5 doublons, hors progression.
+- **Fluidité** : tout ce qui suit la souris (lanterne, halo de survol, étiquette, doublons) bouge par `transform` et `opacity` seulement, donc par la carte graphique, sans redessiner la scène ni recalculer la mise en page. Pas de `filter` sur les éléments animés. La nuit, un voile fixe et une petite flamme de 340 px remplacent le dégradé plein écran. Les positions (carte, cibles, doublons) sont relues au plus toutes les 200 ms, en regroupant lectures puis écritures. Mesure (`outils-tests/fluidite.js`) : autant de mises en page qu'avant l'ajout du module, et le même nombre d'images par seconde.
 - Aucun calque ne recouvre le décor : le Panda, le Gardien et les boutons restent cliquables comme avant. Seuls des sons neutres sont joués (les sons de réussite, d'échec et de fanfare comptent pour les succès).
 
 ## Carte d'accueil sous le décor et bonnets de Noël (décembre 2026)
