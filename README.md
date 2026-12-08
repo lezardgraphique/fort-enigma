@@ -1168,3 +1168,8 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Lanterne** : le soir et la nuit, la souris éclaire la scène.
 - **Stands** : Roue de la Fortune et Coup de maillet, 3 parties par jour, 0 à 5 doublons, hors progression.
 - Aucun calque ne recouvre le décor : le Panda, le Gardien et les boutons restent cliquables comme avant. Seuls des sons neutres sont joués (les sons de réussite, d'échec et de fanfare comptent pour les succès).
+
+## Carte d'accueil sous le décor et bonnets de Noël (décembre 2026)
+
+- PC dans une fenêtre presque carrée ou plus haute que large : la carte d'accueil (qui passe sous le décor) s'étire sur la largeur et la hauteur disponibles (jusqu'à 960 px), le titre suit sa largeur ; plus de titre ni de boutons coupés (`fort-carte-empilee-pc`).
+- Bonnet de Noël redessiné (Gardien, Panda, Voleur) : bonnet plein dont la pointe retombe, ombré, bordure de fourrure et pompon (il était dessiné comme un arceau creux).
