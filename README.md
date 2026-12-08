@@ -1174,3 +1174,9 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 
 - PC dans une fenêtre presque carrée ou plus haute que large : la carte d'accueil (qui passe sous le décor) s'étire sur la largeur et la hauteur disponibles (jusqu'à 960 px), le titre suit sa largeur ; plus de titre ni de boutons coupés (`fort-carte-empilee-pc`).
 - Bonnet de Noël redessiné (Gardien, Panda, Voleur) : bonnet plein dont la pointe retombe, ombré, bordure de fourrure et pompon (il était dessiné comme un arceau creux).
+
+## Stabilité sur la durée (décembre 2026)
+
+- **Fuite corrigée** : le fil de défilement des cartes (`initScrollThread`) ajoutait à chaque changement d'écran un écouteur `resize` sur `window` qui n'était jamais retiré ; chacun gardait en mémoire l'écran précédent entier. Un `AbortController` coupe désormais l'écouteur précédent à chaque nouvel écran (repli sans `AbortController` : retrait de l'écouteur mémorisé).
+- Mesure (`outils-tests/fuite.js`, parties enchaînées puis retour à l'accueil, après ramasse-miettes) : avant, 3 000 → 24 000 nœuds et 180 → 820 écouteurs en 5 parties ; après, stable à ~4 200 nœuds, ~180 écouteurs et ~4,5 Mo de tas JavaScript sur 9 parties.
+- Vérifié aussi : aucune animation en cours n'anime de propriété non composée (toutes en `transform`/`opacity`), chargement à ~0,8 s, tâches longues limitées au démarrage.
