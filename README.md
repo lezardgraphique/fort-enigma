@@ -1158,3 +1158,13 @@ Contrôle : 24 parties robot complètes (solo, soirée, plateau × PC, télépho
 - **Météo réelle sur demande** : le jeu demandait la position à chaque ouverture et, en cas de refus, envoyait l'adresse IP à des services tiers. Désormais rien n'est demandé tant que le joueur n'a pas touché « 📍 Voir la météo locale » ou saisi sa ville (choix mémorisé).
 - **Publication GitHub Pages et applications** : liste de fichiers automatique (logo de chargement, emblème, mentions légales… manquaient ; le hors connexion ne pouvait pas s'installer sur Pages). `outils/references.py` le vérifie en CI.
 - Capture du robot (`partie_fin.png`, 800 Ko) retirée du site ; style anti-copie déplacé dans `<head>`.
+
+## Décor interactif sur PC (décembre 2026)
+
+Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (iPad, tablettes et téléphones n'en chargent rien). Désactivation : `?decorpc=0`.
+
+- **Décor vivant** : au survol, l'élément s'illumine et son nom s'affiche ; au clic, la grande roue s'emballe, le carrousel accélère, le sapin (ou le chapiteau) scintille et lâche sa neige, la porte du Fort livre l'indice du soir, un marchand raconte la rumeur du jour.
+- **Doublons égarés** : 4 par jour, cachés dans le décor (+3 chacun, +5 pour les 4), versés dans la réserve du Marché du Fort (`fort-v2-bank`). L'un ne se voit qu'à la lanterne.
+- **Lanterne** : le soir et la nuit, la souris éclaire la scène.
+- **Stands** : Roue de la Fortune et Coup de maillet, 3 parties par jour, 0 à 5 doublons, hors progression.
+- Aucun calque ne recouvre le décor : le Panda, le Gardien et les boutons restent cliquables comme avant. Seuls des sons neutres sont joués (les sons de réussite, d'échec et de fanfare comptent pour les succès).
