@@ -35,7 +35,7 @@ async function sonder(url, attendu, ms = 8000) {
 }
 
 // La vigie est autonome : aucune clé, aucun service d'IA. Elle ne dépend que du Fort lui-même.
-export async function verifier({ base, serveur = {}, maintenant = Date.now(), incidents, sonde = sonder }) {
+export async function verifier({ base, serveur = {}, maintenant = Date.now(), incidents, sonde = sonder, synchro = undefined }) {
   const p = [];
   const ajoute = (code, gravite, texte) => p.push({ code, gravite, texte });
   const [site, ver, sw, sauv] = await Promise.all([
@@ -49,6 +49,12 @@ export async function verifier({ base, serveur = {}, maintenant = Date.now(), in
   if (!ver.ok) ajoute("version", "attention", "version.json est illisible : les mises à jour automatiques sont bloquées.");
   if (!sw.ok) ajoute("horsligne", "attention", "Le service du mode hors connexion (sw.js) ne répond pas.");
   if (!sauv.ok) ajoute("sauvegarde", "panne", "La sauvegarde partagée PC ↔ mobile ne répond pas (statut " + sauv.statut + ").");
+
+  // veille quotidienne (veille-github) : le site en ligne doit être identique à GitHub
+  if (synchro !== undefined) {
+    if (!synchro || maintenant - (synchro.verifie || 0) > 50 * 36e5) ajoute("synchro-veille", "attention", "La veille quotidienne (site en ligne = GitHub) n'a pas tourné depuis plus de 2 jours.");
+    else if (!synchro.ok && !synchro.controleImpossible) ajoute("synchro-github", "attention", "Le site en ligne diffère de GitHub : " + (synchro.ecarts || []).join(", ") + (synchro.relance ? " — " + synchro.relance : "") + ".");
+  }
 
   // pannes signalées par les services eux-mêmes depuis 2 h (sauvegarde, rapport)
   for (const [code, e] of Object.entries(serveur || {})) {
@@ -89,7 +95,8 @@ export default async () => {
     const [a, b] = await Promise.all([store.get("jour-" + jour(t), { type: "json" }), store.get("jour-" + jour(t - 864e5), { type: "json" })]);
     const inc = { total: (a && a.total || 0) + (b && b.total || 0) * 0.5 | 0, sig: Object.assign({}, b && b.sig, a && a.sig) };
     const serveur = await store.get("serveur", { type: "json" }).catch(() => null);
-    const etat = await verifier({ base, serveur: serveur || {}, maintenant: t, incidents: inc });
+    const synchro = await store.get("synchro", { type: "json" }).catch(() => null);
+    const etat = await verifier({ base, serveur: serveur || {}, maintenant: t, incidents: inc, synchro });
     const avant = await store.get("etat", { type: "json" });
     for (const p of etat.problemes) p.depuis = (avant && (avant.problemes || []).find((x) => x.code === p.code) || {}).depuis || t;
     etat.verifie = t;

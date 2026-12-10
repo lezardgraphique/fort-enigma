@@ -64,6 +64,26 @@ const notes = await vg.verifier({ base: "https://f", cleStatut: 200, maintenant:
   serveur: { blobs: { gravite: "panne", texte: "Le stockage ne répond plus", dernier: T0 - 6e5, n: 3 }, vieux: { gravite: "panne", texte: "ancien", dernier: T0 - 864e5 } } });
 const okN = notes.niveau === "panne" && notes.problemes.some((p) => p.code === "serveur:blobs" && /3 fois/.test(p.texte)) && !notes.problemes.some((p) => p.code === "serveur:vieux");
 if (!okN) echecs++; console.log((okN ? "  ✓ " : "  ✗ ") + "vigie : reprend les pannes signalées par les services (2 dernières heures)");
+// ---- veille quotidienne : site en ligne = GitHub ----
+const vgh = await import(new URL("../netlify/functions/veille-github.mjs", import.meta.url));
+const SHA = "a".repeat(40);
+const faux = (diff) => async (u) => {
+  if (/api\.github\.com/.test(u)) return new Response(JSON.stringify({ sha: SHA, commit: { message: "essai", committer: { date: "2026-12-10" } } }), { status: 200 });
+  const nom = u.split("?")[0].split("/").pop();
+  const enLigne = /^https:\/\/f\//.test(u);
+  return new Response((enLigne && diff === nom) ? "modifié" : "contenu " + nom, { status: 200 });
+};
+const pareil = await vgh.comparer({ base: "https://f", f: faux(null), maintenant: T0 });
+const ecart = await vgh.comparer({ base: "https://f", f: faux("sw.js"), maintenant: T0 });
+const okG = pareil.ok && pareil.commit === "aaaaaaa" && !ecart.ok && ecart.ecarts.join() === "sw.js";
+if (!okG) echecs++; console.log((okG ? "  ✓ " : "  ✗ ") + "veille quotidienne : repère un fichier en ligne différent de GitHub");
+const okH = (await vgh.relancerPublication("https://exemple-malveillant.com/x", async () => new Response("", { status: 200 }))) === null
+  && (await vgh.relancerPublication("https://api.netlify.com/build_hooks/abc123", async (u, o) => new Response("", { status: o && o.method === "POST" ? 200 : 400 }))) === 200;
+if (!okH) echecs++; console.log((okH ? "  ✓ " : "  ✗ ") + "veille quotidienne : ne relance la publication que par un crochet Netlify");
+const sy1 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 36e5, ok: false, ecarts: ["index.html"], relance: "publication relancée depuis GitHub" } });
+const sy2 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 72 * 36e5, ok: true } });
+const okS = sy1.problemes.some((p) => p.code === "synchro-github" && /index\.html/.test(p.texte)) && sy2.problemes.some((p) => p.code === "synchro-veille");
+if (!okS) echecs++; console.log((okS ? "  ✓ " : "  ✗ ") + "vigie : signale un écart avec GitHub et une veille quotidienne arrêtée");
 const errV = console.error; let lignes = []; console.error = (...a) => lignes.push(a.join(" "));
 vl0._oublierAlertes();
 const a1 = await vl0.alerteServeur("essai", "panne", "boom", { store: magasin, maintenant: T0 });

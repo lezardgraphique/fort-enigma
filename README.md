@@ -1180,3 +1180,11 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Fuite corrigée** : le fil de défilement des cartes (`initScrollThread`) ajoutait à chaque changement d'écran un écouteur `resize` sur `window` qui n'était jamais retiré ; chacun gardait en mémoire l'écran précédent entier. Un `AbortController` coupe désormais l'écouteur précédent à chaque nouvel écran (repli sans `AbortController` : retrait de l'écouteur mémorisé).
 - Mesure (`outils-tests/fuite.js`, parties enchaînées puis retour à l'accueil, après ramasse-miettes) : avant, 3 000 → 24 000 nœuds et 180 → 820 écouteurs en 5 parties ; après, stable à ~4 200 nœuds, ~180 écouteurs et ~4,5 Mo de tas JavaScript sur 9 parties.
 - Vérifié aussi : aucune animation en cours n'anime de propriété non composée (toutes en `transform`/`opacity`), chargement à ~0,8 s, tâches longues limitées au démarrage.
+
+## Veille quotidienne : le site en ligne = GitHub (décembre 2026)
+
+- `netlify/functions/veille-github.mjs` (tâche planifiée Netlify, **chaque jour à 04:30 UTC**, soit 5 h 30 à Paris) compare à l'octet près (SHA-256) les fichiers servis par le Fort (`index.html`, `sw.js`, `version.json`, `robots.txt`, `sitemap.xml`, `mentions-legales.html`) avec ceux du dernier commit de `main` sur GitHub. Aucune clé : le dépôt est public.
+- En cas d'écart, revérification 90 s plus tard (une publication peut être en cours). Si l'écart persiste :
+  - si la variable d'environnement Netlify `FORT_BUILD_HOOK` contient un crochet de publication (*Project configuration → Build & deploy → Build hooks*), la publication est relancée depuis GitHub ;
+  - l'écart est noté (`synchro` dans le magasin `vigie`), affiché par `/api/etat` (champ `synchro`) et repris par la vigie horaire, qui donne l'alerte (problème `synchro-github`). Si la veille quotidienne ne tourne plus depuis 2 jours : problème `synchro-veille`.
+- Tests : `node outils/test-securite.mjs` (fichier différent repéré, relance limitée aux crochets `api.netlify.com/build_hooks/…`, alertes de la vigie).
