@@ -51,8 +51,8 @@ export async function verifier({ base, serveur = {}, maintenant = Date.now(), in
   if (!sauv.ok) ajoute("sauvegarde", "panne", "La sauvegarde partagée PC ↔ mobile ne répond pas (statut " + sauv.statut + ").");
 
   // veille quotidienne (veille-github) : le site en ligne doit être identique à GitHub
-  if (synchro !== undefined) {
-    if (!synchro || maintenant - (synchro.verifie || 0) > 50 * 36e5) ajoute("synchro-veille", "attention", "La veille quotidienne (site en ligne = GitHub) n'a pas tourné depuis plus de 2 jours.");
+  if (synchro) {   // pas encore de résultat (veille jamais lancée) : rien à signaler
+    if (maintenant - (synchro.verifie || 0) > 50 * 36e5) ajoute("synchro-veille", "attention", "La veille quotidienne (site en ligne = GitHub) n'a pas tourné depuis plus de 2 jours.");
     else if (!synchro.ok && !synchro.controleImpossible) ajoute("synchro-github", "attention", "Le site en ligne diffère de GitHub : " + (synchro.ecarts || []).join(", ") + (synchro.relance ? " — " + synchro.relance : "") + ".");
   }
 

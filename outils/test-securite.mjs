@@ -82,7 +82,8 @@ const okH = (await vgh.relancerPublication("https://exemple-malveillant.com/x", 
 if (!okH) echecs++; console.log((okH ? "  ✓ " : "  ✗ ") + "veille quotidienne : ne relance la publication que par un crochet Netlify");
 const sy1 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 36e5, ok: false, ecarts: ["index.html"], relance: "publication relancée depuis GitHub" } });
 const sy2 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 72 * 36e5, ok: true } });
-const okS = sy1.problemes.some((p) => p.code === "synchro-github" && /index\.html/.test(p.texte)) && sy2.problemes.some((p) => p.code === "synchro-veille");
+const sy3 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: null });
+const okS = sy1.problemes.some((p) => p.code === "synchro-github" && /index\.html/.test(p.texte)) && sy2.problemes.some((p) => p.code === "synchro-veille") && sy3.niveau === "ok";
 if (!okS) echecs++; console.log((okS ? "  ✓ " : "  ✗ ") + "vigie : signale un écart avec GitHub et une veille quotidienne arrêtée");
 const errV = console.error; let lignes = []; console.error = (...a) => lignes.push(a.join(" "));
 vl0._oublierAlertes();
