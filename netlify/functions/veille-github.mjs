@@ -7,8 +7,9 @@
 //
 //   - Tout est identique : rien à faire, l'état est noté « à jour ».
 //   - Un écart (un envoi sur GitHub qui n'a pas été publié, une
-//     publication ratée, un fichier modifié à la main…) : on revérifie
-//     90 s plus tard (une publication peut être en cours), puis
+//     publication ratée, un fichier modifié à la main…) : si le dernier
+//     commit de main a moins de 15 min, une publication est sans doute en
+//     cours (noté « publicationEnCours », pas d'alerte) ; sinon
 //       · si la variable FORT_BUILD_HOOK est définie (crochet de
 //         publication Netlify), on relance la publication depuis GitHub ;
 //       · dans tous les cas, l'écart est noté dans l'état du Fort
@@ -16,6 +17,13 @@
 //         l'alerte (journal « [ALERTE-FORT] » et ticket GitHub si
 //         GITHUB_ALERTES_TOKEN est défini).
 // Aucune clé n'est nécessaire : le dépôt est public.
+//
+// Durée : Netlify coupe une tâche planifiée trop longue (le 11/12/2026, les
+// 3 essais de 04:30 UTC ont été coupés à 15 s, sans rien enregistrer). Le
+// contrôle tient donc en ~12 s au plus (lecture des fichiers bornée à 8 s,
+// dernier commit à 4 s, plus d'attente de 90 s). La tâche note d'abord
+// « synchro-tentative » : si elle est coupée avant la fin, la vigie horaire
+// le voit et donne l'alerte (problème « synchro-veille »).
 // ============================================================
 import { magasin } from "../lib/vigie.mjs";
 
@@ -31,7 +39,9 @@ async function empreinte(buf) {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function lire(url, f = fetch, ms = 15000) {
+export const DELAI_LECTURE = 8000, DELAI_COMMIT = 4000, PUBLICATION_RECENTE = 15 * 6e4;
+
+async function lire(url, f = fetch, ms = DELAI_LECTURE) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   try {
     const r = await f(url, { signal: c.signal, headers: { "user-agent": "Fort-Enigma-Veille", "cache-control": "no-cache" } });
@@ -42,11 +52,13 @@ async function lire(url, f = fetch, ms = 15000) {
 }
 
 // dernier commit de main (pour lire les fichiers à ce commit précis, sans cache) ; repli : « main »
-export async function commitMain(f = fetch) {
+export async function commitMain(f = fetch, ms = DELAI_COMMIT) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   try {
-    const r = await f("https://api.github.com/repos/" + DEPOT + "/commits/main", { headers: { accept: "application/vnd.github+json", "user-agent": "Fort-Enigma-Veille" } });
+    const r = await f("https://api.github.com/repos/" + DEPOT + "/commits/main", { signal: c.signal, headers: { accept: "application/vnd.github+json", "user-agent": "Fort-Enigma-Veille" } });
     if (r.status === 200) { const j = await r.json(); if (j && /^[0-9a-f]{40}$/.test(j.sha)) return { sha: j.sha, titre: String((j.commit && j.commit.message) || "").split("\n")[0].slice(0, 120), date: j.commit && j.commit.committer && j.commit.committer.date || null }; }
   } catch (e) {}
+  finally { clearTimeout(t); }
   return { sha: "main", titre: null, date: null };
 }
 
@@ -65,11 +77,15 @@ export async function comparer({ base, f = fetch, maintenant = Date.now() }) {
   }));
   const ecarts = res.filter((x) => x.etat === "different" || x.etat === "absent-en-ligne");
   const illisibles = res.filter((x) => x.etat === "github-illisible");
+  const dateCommit = commit.date ? Date.parse(commit.date) : NaN;
+  const ok = ecarts.length === 0 && illisibles.length < FICHIERS.length;
   return {
     verifie: maintenant,
     commit: commit.sha === "main" ? null : commit.sha.slice(0, 7),
     commitTitre: commit.titre,
-    ok: ecarts.length === 0 && illisibles.length < FICHIERS.length,
+    ok,
+    // écart juste après un envoi sur main : la publication Netlify est sans doute en cours
+    publicationEnCours: !ok && ecarts.length > 0 && Number.isFinite(dateCommit) && maintenant - dateCommit >= 0 && maintenant - dateCommit < PUBLICATION_RECENTE,
     controleImpossible: illisibles.length === FICHIERS.length,
     ecarts: ecarts.map((x) => x.nom + (x.etat === "absent-en-ligne" ? " (absent en ligne)" : "")),
   };
@@ -85,14 +101,12 @@ export default async () => {
   const t = Date.now();
   try {
     const store = await magasin("vigie");
+    await store.setJSON("synchro-tentative", { debut: t }).catch(() => {});   // si la tâche est coupée, la vigie le verra
     const base = (env("URL") || "https://fort-enigma.netlify.app").replace(/\/$/, "");
-    let r = await comparer({ base, maintenant: t });
-    if (!r.ok && !r.controleImpossible) {             // une publication est peut-être en cours : on laisse 90 s
-      await new Promise((ok) => setTimeout(ok, 90000));
-      r = await comparer({ base, maintenant: Date.now() });
-    }
+    const r = await comparer({ base, maintenant: t });
     r.relance = null;
-    if (!r.ok && !r.controleImpossible) {
+    if (r.publicationEnCours) console.log("[FORT-SYNCHRO] Écart (" + r.ecarts.join(", ") + ") juste après un envoi sur main (commit " + (r.commit || "main") + ") : publication sans doute en cours, pas d'alerte.");
+    else if (!r.ok && !r.controleImpossible) {
       const statut = await relancerPublication(env("FORT_BUILD_HOOK"));
       r.relance = statut == null ? "aucun crochet de publication (FORT_BUILD_HOOK)" : statut >= 200 && statut < 300 ? "publication relancée depuis GitHub" : "échec de la relance (statut " + statut + ")";
       console.error("[ALERTE-FORT] ATTENTION synchro-github — le site en ligne diffère de GitHub (" + r.ecarts.join(", ") + ") ; " + r.relance + ".");

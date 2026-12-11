@@ -1184,7 +1184,8 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 ## Veille quotidienne : le site en ligne = GitHub (décembre 2026)
 
 - `netlify/functions/veille-github.mjs` (tâche planifiée Netlify, **chaque jour à 04:30 UTC**, soit 5 h 30 à Paris) compare à l'octet près (SHA-256) les fichiers servis par le Fort (`index.html`, `sw.js`, `version.json`, `robots.txt`, `sitemap.xml`, `mentions-legales.html`) avec ceux du dernier commit de `main` sur GitHub. Aucune clé : le dépôt est public.
-- En cas d'écart, revérification 90 s plus tard (une publication peut être en cours). Si l'écart persiste :
+- En cas d'écart juste après un envoi sur `main` (dernier commit de moins de 15 min), la publication est sans doute en cours : c'est noté (`publicationEnCours`), sans alerte. Sinon :
   - si la variable d'environnement Netlify `FORT_BUILD_HOOK` contient un crochet de publication (*Project configuration → Build & deploy → Build hooks*), la publication est relancée depuis GitHub ;
   - l'écart est noté (`synchro` dans le magasin `vigie`), affiché par `/api/etat` (champ `synchro`) et repris par la vigie horaire, qui donne l'alerte (problème `synchro-github`). Si la veille quotidienne ne tourne plus depuis 2 jours : problème `synchro-veille`.
+- **Durée bornée** (correctif du 11/12/2026) : Netlify coupe une tâche planifiée trop longue ; le 11/12 à 04:30 UTC, les trois essais ont été coupés à 15 s (statut 499) sans rien enregistrer, et la vigie horaire ne voyait rien (`synchro` vide). Le contrôle tient maintenant en ~12 s au plus (fichiers lus en 8 s au plus, dernier commit en 4 s, plus d'attente de 90 s). La tâche note d'abord `synchro-tentative` : si aucun résultat n'arrive dans les 30 min, la vigie horaire signale `synchro-veille` (« a démarré … mais n'a rien enregistré »).
 - Tests : `node outils/test-securite.mjs` (fichier différent repéré, relance limitée aux crochets `api.netlify.com/build_hooks/…`, alertes de la vigie).
