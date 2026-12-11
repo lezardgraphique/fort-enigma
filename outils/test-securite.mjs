@@ -85,6 +85,16 @@ const sy2 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { 
 const sy3 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: null });
 const okS = sy1.problemes.some((p) => p.code === "synchro-github" && /index\.html/.test(p.texte)) && sy2.problemes.some((p) => p.code === "synchro-veille") && sy3.niveau === "ok";
 if (!okS) echecs++; console.log((okS ? "  ✓ " : "  ✗ ") + "vigie : signale un écart avec GitHub et une veille quotidienne arrêtée");
+// veille coupée par Netlify (11/12/2026) : démarrée, rien enregistré -> alerte ; écart juste après un envoi -> pas d'alerte
+const sy4 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: null, tentative: { debut: T0 - 2 * 36e5 } });
+const sy5 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 2 * 36e5, ok: true }, tentative: { debut: T0 - 2 * 36e5 } });
+const sy6 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 36e5, ok: false, ecarts: ["index.html"], publicationEnCours: true } });
+const fauxRecent = (u) => /api\.github\.com/.test(u) ? Promise.resolve(new Response(JSON.stringify({ sha: SHA, commit: { message: "essai", committer: { date: new Date(T0 - 5 * 6e4).toISOString() } } }), { status: 200 })) : faux("sw.js")(u);
+const recent = await vgh.comparer({ base: "https://f", f: fauxRecent, maintenant: T0 });
+const lent = await vgh.commitMain((u, o) => new Promise((ok, ko) => { o.signal.addEventListener("abort", () => ko(new Error("abort"))); }), 50);
+const okC = sy4.problemes.some((p) => p.code === "synchro-veille" && /coupée/.test(p.texte)) && sy5.niveau === "ok" && sy6.niveau === "ok"
+  && recent.publicationEnCours === true && ecart.publicationEnCours === false && lent.sha === "main" && vgh.DELAI_LECTURE + vgh.DELAI_COMMIT <= 12000;
+if (!okC) echecs++; console.log((okC ? "  ✓ " : "  ✗ ") + "veille quotidienne : bornée à 12 s, coupure repérée par la vigie, pas d'alerte pendant une publication");
 const errV = console.error; let lignes = []; console.error = (...a) => lignes.push(a.join(" "));
 vl0._oublierAlertes();
 const a1 = await vl0.alerteServeur("essai", "panne", "boom", { store: magasin, maintenant: T0 });

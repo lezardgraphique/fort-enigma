@@ -16,7 +16,7 @@ export async function traiter(req, store) {
   return json({
     niveau: e.niveau, verifie: e.verifie || null, incidents24h: e.incidents24h || 0,
     problemes: (e.problemes || []).filter((p) => p.gravite !== "info").map((p) => ({ code: p.code, gravite: p.gravite, texte: p.texte, depuis: p.depuis })),
-    synchro: sy ? { verifie: sy.verifie || null, ok: !!sy.ok, commit: sy.commit || null, ecarts: sy.ecarts || [], relance: sy.relance || null, controleImpossible: !!sy.controleImpossible } : null,
+    synchro: sy ? { verifie: sy.verifie || null, ok: !!sy.ok, commit: sy.commit || null, ecarts: sy.ecarts || [], relance: sy.relance || null, controleImpossible: !!sy.controleImpossible, publicationEnCours: !!sy.publicationEnCours } : null,
     veille: null,
   }, 200, "public, max-age=60");
 }

@@ -35,7 +35,7 @@ async function sonder(url, attendu, ms = 8000) {
 }
 
 // La vigie est autonome : aucune clé, aucun service d'IA. Elle ne dépend que du Fort lui-même.
-export async function verifier({ base, serveur = {}, maintenant = Date.now(), incidents, sonde = sonder, synchro = undefined }) {
+export async function verifier({ base, serveur = {}, maintenant = Date.now(), incidents, sonde = sonder, synchro = undefined, tentative = undefined }) {
   const p = [];
   const ajoute = (code, gravite, texte) => p.push({ code, gravite, texte });
   const [site, ver, sw, sauv] = await Promise.all([
@@ -51,9 +51,12 @@ export async function verifier({ base, serveur = {}, maintenant = Date.now(), in
   if (!sauv.ok) ajoute("sauvegarde", "panne", "La sauvegarde partagée PC ↔ mobile ne répond pas (statut " + sauv.statut + ").");
 
   // veille quotidienne (veille-github) : le site en ligne doit être identique à GitHub
-  if (synchro) {   // pas encore de résultat (veille jamais lancée) : rien à signaler
+  // veille démarrée mais sans résultat depuis 30 min : elle a été coupée (délai Netlify) ou a planté sans rien noter
+  const coupee = tentative && tentative.debut && (!synchro || (synchro.verifie || 0) < tentative.debut) && maintenant - tentative.debut > 30 * 6e4;
+  if (coupee) ajoute("synchro-veille", "attention", "La veille quotidienne (site en ligne = GitHub) a démarré le " + new Date(tentative.debut).toISOString().slice(0, 16).replace("T", " à ") + " UTC mais n'a rien enregistré : elle a sans doute été coupée avant la fin.");
+  else if (synchro) {   // pas encore de résultat (veille jamais lancée) : rien à signaler
     if (maintenant - (synchro.verifie || 0) > 50 * 36e5) ajoute("synchro-veille", "attention", "La veille quotidienne (site en ligne = GitHub) n'a pas tourné depuis plus de 2 jours.");
-    else if (!synchro.ok && !synchro.controleImpossible) ajoute("synchro-github", "attention", "Le site en ligne diffère de GitHub : " + (synchro.ecarts || []).join(", ") + (synchro.relance ? " — " + synchro.relance : "") + ".");
+    else if (!synchro.ok && !synchro.controleImpossible && !synchro.publicationEnCours) ajoute("synchro-github", "attention", "Le site en ligne diffère de GitHub : " + (synchro.ecarts || []).join(", ") + (synchro.relance ? " — " + synchro.relance : "") + ".");
   }
 
   // pannes signalées par les services eux-mêmes depuis 2 h (sauvegarde, rapport)
@@ -96,7 +99,8 @@ export default async () => {
     const inc = { total: (a && a.total || 0) + (b && b.total || 0) * 0.5 | 0, sig: Object.assign({}, b && b.sig, a && a.sig) };
     const serveur = await store.get("serveur", { type: "json" }).catch(() => null);
     const synchro = await store.get("synchro", { type: "json" }).catch(() => null);
-    const etat = await verifier({ base, serveur: serveur || {}, maintenant: t, incidents: inc, synchro });
+    const tentative = await store.get("synchro-tentative", { type: "json" }).catch(() => null);
+    const etat = await verifier({ base, serveur: serveur || {}, maintenant: t, incidents: inc, synchro, tentative });
     const avant = await store.get("etat", { type: "json" });
     for (const p of etat.problemes) p.depuis = (avant && (avant.problemes || []).find((x) => x.code === p.code) || {}).depuis || t;
     etat.verifie = t;
