@@ -1184,7 +1184,8 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 ## Veille quotidienne : le site en ligne = GitHub (décembre 2026)
 
 - `netlify/functions/veille-github.mjs` (tâche planifiée Netlify, **chaque jour à 04:30 UTC**, soit 5 h 30 à Paris) compare à l'octet près (SHA-256) les fichiers servis par le Fort (`index.html`, `sw.js`, `version.json`, `robots.txt`, `sitemap.xml`, `mentions-legales.html`) avec ceux du dernier commit de `main` sur GitHub. Aucune clé : le dépôt est public.
-- En cas d'écart, revérification 90 s plus tard (une publication peut être en cours). Si l'écart persiste :
+- **Délai** : le planificateur Netlify coupe la tâche au bout d'environ 15 s (réponse 499 ; le 14/12/2026 la veille a été coupée trois fois sans rien noter). Tout tient donc en ~10 s : 4 s pour lire le commit de `main`, 6 s par fichier (lectures en parallèle), aucune attente.
+- En cas d'écart, si le dernier commit de `main` a moins de 15 min, une publication est sans doute en cours : l'écart est noté sans alerte. Sinon :
   - si la variable d'environnement Netlify `FORT_BUILD_HOOK` contient un crochet de publication (*Project configuration → Build & deploy → Build hooks*), la publication est relancée depuis GitHub ;
   - l'écart est noté (`synchro` dans le magasin `vigie`), affiché par `/api/etat` (champ `synchro`) et repris par la vigie horaire, qui donne l'alerte (problème `synchro-github`). Si la veille quotidienne ne tourne plus depuis 2 jours : problème `synchro-veille`.
 - Tests : `node outils/test-securite.mjs` (fichier différent repéré, relance limitée aux crochets `api.netlify.com/build_hooks/…`, alertes de la vigie).
