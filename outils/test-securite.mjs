@@ -77,6 +77,11 @@ const pareil = await vgh.comparer({ base: "https://f", f: faux(null), maintenant
 const ecart = await vgh.comparer({ base: "https://f", f: faux("sw.js"), maintenant: T0 });
 const okG = pareil.ok && pareil.commit === "aaaaaaa" && !ecart.ok && ecart.ecarts.join() === "sw.js";
 if (!okG) echecs++; console.log((okG ? "  ✓ " : "  ✗ ") + "veille quotidienne : repère un fichier en ligne différent de GitHub");
+const pendu = (u, o) => new Promise((ok, ko) => o && o.signal && o.signal.addEventListener("abort", () => ko(new Error("abort"))));
+const tL = Date.now(); const lent = await vgh.lire("https://f/x", pendu, 50); const cLent = await vgh.commitMain(pendu, 50);
+const recent = await vgh.comparer({ base: "https://f", f: async (u) => /api\.github\.com/.test(u) ? new Response(JSON.stringify({ sha: SHA, commit: { message: "m", committer: { date: new Date(T0 - 6e4).toISOString() } } }), { status: 200 }) : faux("sw.js")(u), maintenant: T0 });
+const okD = lent.statut === 0 && cLent.sha === "main" && Date.now() - tL < 1000 && vgh.DELAI_COMMIT + vgh.DELAI_FICHIER <= 11000 && recent.commitRecent === true && ecart.commitRecent === false;
+if (!okD) echecs++; console.log((okD ? "  ✓ " : "  ✗ ") + "veille quotidienne : tient dans le délai du planificateur (~15 s) et repère un commit récent");
 const okH = (await vgh.relancerPublication("https://exemple-malveillant.com/x", async () => new Response("", { status: 200 }))) === null
   && (await vgh.relancerPublication("https://api.netlify.com/build_hooks/abc123", async (u, o) => new Response("", { status: o && o.method === "POST" ? 200 : 400 }))) === 200;
 if (!okH) echecs++; console.log((okH ? "  ✓ " : "  ✗ ") + "veille quotidienne : ne relance la publication que par un crochet Netlify");
