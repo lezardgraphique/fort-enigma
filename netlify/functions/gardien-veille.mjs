@@ -56,7 +56,7 @@ export async function verifier({ base, serveur = {}, maintenant = Date.now(), in
   if (coupee) ajoute("synchro-veille", "attention", "La veille quotidienne (site en ligne = GitHub) a démarré le " + new Date(tentative.debut).toISOString().slice(0, 16).replace("T", " à ") + " UTC mais n'a rien enregistré : elle a sans doute été coupée avant la fin.");
   else if (synchro) {   // pas encore de résultat (veille jamais lancée) : rien à signaler
     if (maintenant - (synchro.verifie || 0) > 50 * 36e5) ajoute("synchro-veille", "attention", "La veille quotidienne (site en ligne = GitHub) n'a pas tourné depuis plus de 2 jours.");
-    else if (!synchro.ok && !synchro.controleImpossible && !synchro.publicationEnCours) ajoute("synchro-github", "attention", "Le site en ligne diffère de GitHub : " + (synchro.ecarts || []).join(", ") + (synchro.relance ? " — " + synchro.relance : "") + ".");
+    else if (!synchro.ok && !synchro.controleImpossible) ajoute("synchro-github", "attention", "Le site en ligne diffère de GitHub : " + (synchro.ecarts || []).join(", ") + (synchro.relance ? " — " + synchro.relance : "") + ".");
   }
 
   // pannes signalées par les services eux-mêmes depuis 2 h (sauvegarde, rapport)

@@ -77,6 +77,31 @@ const pareil = await vgh.comparer({ base: "https://f", f: faux(null), maintenant
 const ecart = await vgh.comparer({ base: "https://f", f: faux("sw.js"), maintenant: T0 });
 const okG = pareil.ok && pareil.commit === "aaaaaaa" && !ecart.ok && ecart.ecarts.join() === "sw.js";
 if (!okG) echecs++; console.log((okG ? "  ✓ " : "  ✗ ") + "veille quotidienne : repère un fichier en ligne différent de GitHub");
+// HTML modifié par Netlify au moment de le servir (constaté le 15/12/2026)
+const PAGE = "<!doctype html>\n<html><head><title>t</title></head>\n<body>\n<p>Le Fort</p>\n</body>\n</html>\n";
+const fauxHtml = (enLigne) => async (u) => {
+  if (/api\.github\.com/.test(u)) return new Response(JSON.stringify({ sha: SHA, commit: { message: "essai", committer: { date: "2026-12-10" } } }), { status: 200 });
+  const nom = u.split("?")[0].split("/").pop();
+  if (nom !== "mentions-legales.html") return new Response("contenu " + nom, { status: 200 });
+  return new Response(/^https:\/\/f\//.test(u) ? enLigne : PAGE, { status: 200 });
+};
+const INJ = PAGE.replace("</body>", "<script src=\"https://exemple.netlify.app/x.js\" defer></script>\n</body>").replace("</head>", "<meta name=\"x\" content=\"y\"></head>");
+const ajout = await vgh.comparer({ base: "https://f", f: fauxHtml(INJ), maintenant: T0 });
+const empA = (ajout.ecarts[0] || "").match(/empreinte ([0-9a-f]{12})/);
+const ajoutOk = empA && await vgh.comparer({ base: "https://f", f: fauxHtml(INJ), maintenant: T0, acceptes: "autre1234567," + empA[1] });
+const autre = await vgh.comparer({ base: "https://f", f: fauxHtml(INJ.replace("x.js", "y.js")), maintenant: T0, acceptes: empA && empA[1] });
+const change = await vgh.comparer({ base: "https://f", f: fauxHtml(PAGE.replace("Le Fort", "Le Fart")), maintenant: T0, acceptes: empA && empA[1] });
+const espaces = await vgh.comparer({ base: "https://f", f: fauxHtml(PAGE.replace("<body>\n", "<body>\n\n  ")), maintenant: T0 });
+const okI = !ajout.ok && /mentions-legales\.html \(ajout en ligne, empreinte [0-9a-f]{12} : <meta name="x".*<script src="https:\/\/exemple/.test(ajout.ecarts[0])
+  && ajoutOk && ajoutOk.ok && /ajout accepté/.test(ajoutOk.toleres[0])
+  && !autre.ok && !change.ok && /différent à l'octet \d+ .*Le Fart/.test(change.ecarts[0]) && espaces.ok
+  && !vgh.ajoutAccepte("abcd", "abcd") && vgh.ajoutAccepte("0123456789ab", " 0123456789AB ");
+if (!okI) echecs++; console.log((okI ? "  ✓ " : "  ✗ ") + "veille quotidienne : décrit un ajout de Netlify dans le HTML et ne le tolère que par son empreinte");
+const pendu = (u, o) => new Promise((ok, ko) => o && o.signal && o.signal.addEventListener("abort", () => ko(new Error("abort"))));
+const tL = Date.now(); const lent = await vgh.lire("https://f/x", pendu, 50); const cLent = await vgh.commitMain(pendu, 50);
+const recent = await vgh.comparer({ base: "https://f", f: async (u) => /api\.github\.com/.test(u) ? new Response(JSON.stringify({ sha: SHA, commit: { message: "m", committer: { date: new Date(T0 - 6e4).toISOString() } } }), { status: 200 }) : faux("sw.js")(u), maintenant: T0 });
+const okD = lent.statut === 0 && cLent.sha === "main" && Date.now() - tL < 1000 && vgh.DELAI_COMMIT + vgh.DELAI_FICHIER <= 11000 && recent.commitRecent === true && ecart.commitRecent === false;
+if (!okD) echecs++; console.log((okD ? "  ✓ " : "  ✗ ") + "veille quotidienne : tient dans le délai du planificateur (~15 s) et repère un commit récent");
 const okH = (await vgh.relancerPublication("https://exemple-malveillant.com/x", async () => new Response("", { status: 200 }))) === null
   && (await vgh.relancerPublication("https://api.netlify.com/build_hooks/abc123", async (u, o) => new Response("", { status: o && o.method === "POST" ? 200 : 400 }))) === 200;
 if (!okH) echecs++; console.log((okH ? "  ✓ " : "  ✗ ") + "veille quotidienne : ne relance la publication que par un crochet Netlify");
@@ -85,16 +110,11 @@ const sy2 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { 
 const sy3 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: null });
 const okS = sy1.problemes.some((p) => p.code === "synchro-github" && /index\.html/.test(p.texte)) && sy2.problemes.some((p) => p.code === "synchro-veille") && sy3.niveau === "ok";
 if (!okS) echecs++; console.log((okS ? "  ✓ " : "  ✗ ") + "vigie : signale un écart avec GitHub et une veille quotidienne arrêtée");
-// veille coupée par Netlify (11/12/2026) : démarrée, rien enregistré -> alerte ; écart juste après un envoi -> pas d'alerte
+// veille coupée par Netlify (11 et 14/12/2026) : démarrée, rien enregistré -> alerte
 const sy4 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: null, tentative: { debut: T0 - 2 * 36e5 } });
 const sy5 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 2 * 36e5, ok: true }, tentative: { debut: T0 - 2 * 36e5 } });
-const sy6 = await vg.verifier({ base: "https://f", maintenant: T0, incidents: { total: 0, sig: {} }, sonde: async () => tout, synchro: { verifie: T0 - 36e5, ok: false, ecarts: ["index.html"], publicationEnCours: true } });
-const fauxRecent = (u) => /api\.github\.com/.test(u) ? Promise.resolve(new Response(JSON.stringify({ sha: SHA, commit: { message: "essai", committer: { date: new Date(T0 - 5 * 6e4).toISOString() } } }), { status: 200 })) : faux("sw.js")(u);
-const recent = await vgh.comparer({ base: "https://f", f: fauxRecent, maintenant: T0 });
-const lent = await vgh.commitMain((u, o) => new Promise((ok, ko) => { o.signal.addEventListener("abort", () => ko(new Error("abort"))); }), 50);
-const okC = sy4.problemes.some((p) => p.code === "synchro-veille" && /coupée/.test(p.texte)) && sy5.niveau === "ok" && sy6.niveau === "ok"
-  && recent.publicationEnCours === true && ecart.publicationEnCours === false && lent.sha === "main" && vgh.DELAI_LECTURE + vgh.DELAI_COMMIT <= 12000;
-if (!okC) echecs++; console.log((okC ? "  ✓ " : "  ✗ ") + "veille quotidienne : bornée à 12 s, coupure repérée par la vigie, pas d'alerte pendant une publication");
+const okC = sy4.problemes.some((p) => p.code === "synchro-veille" && /coupée/.test(p.texte)) && sy5.niveau === "ok";
+if (!okC) echecs++; console.log((okC ? "  ✓ " : "  ✗ ") + "vigie : repère une veille quotidienne démarrée mais coupée avant la fin");
 const errV = console.error; let lignes = []; console.error = (...a) => lignes.push(a.join(" "));
 vl0._oublierAlertes();
 const a1 = await vl0.alerteServeur("essai", "panne", "boom", { store: magasin, maintenant: T0 });
