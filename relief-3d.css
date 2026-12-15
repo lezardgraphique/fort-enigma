@@ -1,0 +1,196 @@
+/* ==========================================================
+   Fort Énigma — direction artistique fantasy semi-réaliste
+   Version allégée pour la carte graphique (étape 6).
+
+   Principe : l'étalonnage des décors (micro-contraste, lumière
+   cinéma, halo des lanternes, vignettage) est désormais CUIT dans
+   les images decors/*.webp par outils/etalonner.py. Le navigateur
+   n'a plus aucun filtre plein écran à recalculer à chaque image.
+
+   Règles à respecter pour garder le jeu léger :
+   - aucun `filter`, `backdrop-filter`, `mix-blend-mode` ni flou
+     sur un calque plein écran (#scene, .ff-couche, #ff-voile) ;
+   - aucun fond (background / background-color) sur #scene : il est
+     au-dessus des décors HD et les masquerait ;
+   - les animations d'ambiance n'utilisent que transform et opacity.
+   ========================================================== */
+
+:root {
+  --fe-gold: #d7b56b;
+  --fe-gold-hot: #f1cf83;
+  --fe-edge: rgba(220, 183, 111, .62);
+}
+
+/* ---------- Panneaux : ardoise taillée, liseré bronze ---------- */
+/* Le panneau ne s'applique qu'au cadre extérieur : appliqué aussi à
+   .frame-scroll, il dessinait un second panneau à l'intérieur du premier. */
+#app > .frame {
+  color: #eee5d3;
+  background-color: #191923;
+  background-image:
+    radial-gradient(ellipse at 50% -8%, rgba(244, 194, 112, .17), transparent 47%),
+    radial-gradient(ellipse at 100% 82%, rgba(180, 103, 55, .07), transparent 38%),
+    linear-gradient(145deg, #292833 0%, #1c1c27 46%, #11131d 100%);
+  border-color: var(--fe-edge);
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, .5),
+    inset 0 1px 0 rgba(255, 245, 220, .2),
+    inset 0 -24px 40px rgba(0, 0, 0, .24);
+}
+#app .frame p { text-shadow: 0 1px 2px rgba(0, 0, 0, .42); }
+#app hr, #app .separator, #app .divider { border-color: rgba(211, 176, 111, .36); }
+
+/* ---------- Cartes de contenu : surface minérale ---------- */
+#app .card,
+#app .card-parchment,
+#app .challenge-card,
+#app .result-card,
+#app .choice-card,
+#app .carte-col:not(.locked):not(.grande) {
+  border-color: rgba(204, 165, 99, .5);
+  background-image:
+    linear-gradient(135deg, rgba(255, 239, 202, .07), transparent 36%),
+    linear-gradient(180deg, rgba(49, 45, 54, .22), rgba(11, 13, 21, .2));
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, .3),
+    inset 0 1px 0 rgba(255, 244, 214, .15);
+}
+
+/* ---------- Titres : or gravé, sans changer taille ni police ---------- */
+#app h1, #app .title-xl {
+  color: #f4dda9;
+  text-shadow:
+    0 1px 0 rgba(255, 248, 222, .45),
+    0 2px 0 rgba(128, 87, 43, .85),
+    0 6px 16px rgba(0, 0, 0, .6);
+}
+#app h2, #app h3 {
+  text-shadow: 0 1px 0 rgba(255, 242, 209, .22), 0 3px 8px rgba(0, 0, 0, .6);
+}
+
+/* ---------- Boutons : métal patiné ---------- */
+#app .btn, #app .btn-gold, #app .btn-primary {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .48);
+  box-shadow:
+    0 5px 13px rgba(0, 0, 0, .34),
+    inset 0 1px 0 rgba(255, 244, 211, .24),
+    inset 0 -2px 0 rgba(0, 0, 0, .22);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+#app .btn-gold, #app #goSolo, #app .btn-primary {
+  border-color: rgba(246, 211, 137, .92);
+  box-shadow:
+    0 7px 18px rgba(0, 0, 0, .42),
+    inset 0 2px 0 rgba(255, 246, 218, .4),
+    inset 0 -3px 0 rgba(93, 39, 26, .42);
+}
+#app .btn:active, #app .btn-gold:active { transform: translateY(1px); }
+
+#app button:focus-visible,
+#app a:focus-visible,
+#app [role="button"]:focus-visible {
+  outline: 2px solid var(--fe-gold-hot);
+  outline-offset: 3px;
+}
+
+/* Survol en relief : souris uniquement (rien sur tactile). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #app .card, #app .card-parchment, #app .challenge-card,
+  #app .result-card, #app .choice-card,
+  #app .carte-col:not(.locked):not(.grande) {
+    transition: transform 200ms cubic-bezier(.2, .7, .25, 1), box-shadow 200ms ease;
+  }
+  #app .card:hover, #app .card-parchment:hover, #app .challenge-card:hover,
+  #app .result-card:hover, #app .choice-card:hover,
+  #app .carte-col:not(.locked):not(.grande):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 13px 28px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 239, 199, .22);
+  }
+  #app .btn:hover, #app .btn-gold:hover { transform: translateY(-2px); }
+}
+
+/* ---------- Ambiance du décor : une seule nappe de brume ----------
+   Dégradés déjà doux (pas de flou), déplacés par transform :
+   la carte graphique ne fait que glisser une texture.
+   PC uniquement, coupée en mode économe et si les animations
+   sont réduites dans le système. */
+@media (min-width: 901px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not(.ios-ancien):not(.ios-allege):not(.fp-calme) #ff-voile::after {
+    content: "";
+    position: absolute;
+    left: -15%;
+    right: -15%;
+    top: 52%;
+    height: 40%;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 40% 30% at 22% 55%, rgba(196, 204, 214, .10), transparent 70%),
+      radial-gradient(ellipse 36% 26% at 74% 45%, rgba(210, 196, 178, .09), transparent 70%);
+    will-change: transform;
+    animation: fe-brume 40s ease-in-out infinite alternate;
+  }
+}
+@keyframes fe-brume {
+  from { transform: translate3d(-3%, 0, 0); }
+  to   { transform: translate3d(3%, -2%, 0); }
+}
+
+/* ---------- Moteur de décor PixiJS (decor-moteur.js) ----------
+   Quand PixiJS affiche le décor, l'ancien travelling CSS de la couche
+   cachée dessous et la brume CSS sont arrêtés : rien n'est calculé deux fois. */
+html.decor-actif #ff-voile::after { display: none !important; }
+html.decor-actif .ff-couche.ff-vu {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app *, #ff-voile::after { transition-duration: .01ms !important; animation: none !important; }
+}
+
+/* ---------- Cartes de l'accueil : tout tient dans le cadre ----------
+   Avant : sur un écran de 900 px de haut, les boutons du bas (Règles,
+   Légendes, Cartes, café) étaient coupés dans un défilement caché, le
+   texte du haut passait sous les flocons d'angle et « Soirée entre amis »
+   tenait sur trois lignes sur téléphone. */
+body[data-screen="accueil"] #accueilGreeting {
+  padding: 0 28px;                             /* hors des ornements d'angle */
+  text-wrap: balance;
+}
+body[data-screen="accueil"] #goSoiree,
+body[data-screen="accueil"] #goPlateau {
+  padding-right: 32px;
+  text-wrap: balance;
+  line-height: 1.15;
+}
+body[data-screen="accueil"] #goRegles,
+body[data-screen="accueil"] #goLegendes,
+body[data-screen="accueil"] #goTitresGardien,
+body[data-screen="accueil"] #goHistoire,
+body[data-screen="accueil"] #goCartes {
+  padding: 7px 8px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (min-width: 700px) {
+  body[data-screen="accueil"] #goSoiree,
+  body[data-screen="accueil"] #goPlateau { white-space: nowrap; }
+}
+@media (min-width: 700px) and (max-height: 1000px) {
+  body[data-screen="accueil"] .frame-scroll { gap: 7px; }
+  body[data-screen="accueil"] .fort-embleme { width: 62px !important; }
+  body[data-screen="accueil"] #app h1.title-xl { padding-top: 4px; }
+  body[data-screen="accueil"] .frame-scroll > .btn-row { margin-top: 6px; }
+  body[data-screen="accueil"] .accueil-info-row { margin-top: 0; }
+}
+@media (max-width: 699px) {
+  body[data-screen="accueil"] .frame-scroll { gap: 9px; }
+  body[data-screen="accueil"] #goSoiree,
+  body[data-screen="accueil"] #goPlateau { font-size: .82rem; letter-spacing: .04em; padding-left: 10px; padding-right: 26px; }
+  body[data-screen="accueil"] .soutien-jeu { margin-top: 6px; }
+}
+/* Si le contenu dépasse encore (petits écrans d'ordinateur), le script
+   « ajuste-accueil » réduit légèrement l'échelle des cartes (au plus -28 %)
+   plutôt que de les cacher dans un défilement. */
+body[data-screen="accueil"] .frame-scroll > * { zoom: var(--accueil-zoom, 1); }

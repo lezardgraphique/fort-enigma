@@ -12,6 +12,16 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Rendu des décors
+
+`relief-3d.css` habille l'interface (panneaux, titres, boutons) et fait tenir les cartes de l'accueil dans le cadre. Les décors HD sont étalonnés une fois pour toutes par `outils/etalonner.py` : rien n'est recalculé par la carte graphique du joueur.
+
+Le décor de fond est rendu par `decor-moteur.js` (PixiJS v8), construit depuis `outils/moteur-decor/decor.mjs` (`cd outils/moteur-decor && npm install && npm run build`). Il redessine le décor HD de FortFond en une seule passe WebGL : caméra 2,5D grâce aux cartes `decors/profondeur/`, lanternes qui vacillent grâce aux cartes `decors/lumieres/`, brume et lucioles. Les objets HTML du décor (grande roue, sapin, étals, doublons) suivent la profondeur de leur emplacement et restent cliquables. La qualité suit le palier de FortEngine et la fluidité mesurée : 60 images/s et ombres sur les machines puissantes, 30 images/s ailleurs, décor CSS d'origine en mode économe ou si l'appareil n'arrive plus à suivre. Le moteur n'est téléchargé qu'après l'affichage du jeu.
+
+La crypte (utilisée aussi pour la prison et le tombeau) est une vraie salle 3D : `salle-3d.js` (Three.js, construit depuis `outils/salle-3d/salle3d.mjs`), chargé seulement quand on y entre. Les cartes se régénèrent avec `outils/profondeur.py` et `outils/lumieres.py`.
+
+---
+
 ## Démarrer
 
 Aucune installation. Ouvrez `index.html` dans un navigateur récent.
