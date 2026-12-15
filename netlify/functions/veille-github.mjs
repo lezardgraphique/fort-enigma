@@ -22,6 +22,8 @@
 // (réponse 499, constatée le 14/12/2026 : la veille n'avait rien noté).
 // Tout doit donc tenir en ~10 s : 4 s pour lire le commit, 6 s par
 // fichier (lectures en parallèle), et plus d'attente de 90 s.
+// La tâche note d'abord « synchro-tentative » : si elle est coupée avant la
+// fin, la vigie horaire le voit et donne l'alerte (problème « synchro-veille »).
 // ============================================================
 import { magasin } from "../lib/vigie.mjs";
 
@@ -169,6 +171,7 @@ export default async () => {
     const store = await magasin("vigie");
     const base = (env("URL") || "https://fort-enigma.netlify.app").replace(/\/$/, "");
     console.log("[FORT-SYNCHRO] Début de la veille quotidienne.");
+    await store.setJSON("synchro-tentative", { debut: t }).catch(() => {});   // si la tâche est coupée, la vigie le verra
     const r = await comparer({ base, maintenant: t, acceptes: env("FORT_AJOUTS_ACCEPTES") });
     if (r.toleres.length) console.log("[FORT-SYNCHRO] Écart toléré : " + r.toleres.join(", ") + ".");
     r.relance = null;
