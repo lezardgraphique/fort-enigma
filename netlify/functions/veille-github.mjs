@@ -62,7 +62,7 @@ export async function lire(url, f = fetch, ms = DELAI_FICHIER) {
 // suffisent) : un script ajouté par un tiers reste donc signalé. Dans
 // tous les cas, l'écart est décrit (ajout et son empreinte, ou position
 // de la première différence) pour qu'on sache quoi regarder.
-const AJOUT = /(?:\s+|<script\b[^>]*>[\s\S]*?<\/script\s*>|<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>|<link\b[^>]*>|<meta\b[^>]*>)+/iy;
+const AJOUT = /(?:\s+|<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<noscript\b[^>]*>[\s\S]*?<\/noscript\b[^>]*>|<link\b[^>]*>|<meta\b[^>]*>)+/iy;
 export const AJOUTS_MAX = 5, AJOUTS_TAILLE_MAX = 50000;
 const court = (s, n = 80) => s.replace(/\s+/g, " ").trim().slice(0, n);
 
