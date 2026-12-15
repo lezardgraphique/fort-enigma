@@ -77,6 +77,26 @@ const pareil = await vgh.comparer({ base: "https://f", f: faux(null), maintenant
 const ecart = await vgh.comparer({ base: "https://f", f: faux("sw.js"), maintenant: T0 });
 const okG = pareil.ok && pareil.commit === "aaaaaaa" && !ecart.ok && ecart.ecarts.join() === "sw.js";
 if (!okG) echecs++; console.log((okG ? "  ✓ " : "  ✗ ") + "veille quotidienne : repère un fichier en ligne différent de GitHub");
+// HTML modifié par Netlify au moment de le servir (constaté le 15/12/2026)
+const PAGE = "<!doctype html>\n<html><head><title>t</title></head>\n<body>\n<p>Le Fort</p>\n</body>\n</html>\n";
+const fauxHtml = (enLigne) => async (u) => {
+  if (/api\.github\.com/.test(u)) return new Response(JSON.stringify({ sha: SHA, commit: { message: "essai", committer: { date: "2026-12-10" } } }), { status: 200 });
+  const nom = u.split("?")[0].split("/").pop();
+  if (nom !== "mentions-legales.html") return new Response("contenu " + nom, { status: 200 });
+  return new Response(/^https:\/\/f\//.test(u) ? enLigne : PAGE, { status: 200 });
+};
+const INJ = PAGE.replace("</body>", "<script src=\"https://exemple.netlify.app/x.js\" defer></script>\n</body>").replace("</head>", "<meta name=\"x\" content=\"y\"></head>");
+const ajout = await vgh.comparer({ base: "https://f", f: fauxHtml(INJ), maintenant: T0 });
+const empA = (ajout.ecarts[0] || "").match(/empreinte ([0-9a-f]{12})/);
+const ajoutOk = empA && await vgh.comparer({ base: "https://f", f: fauxHtml(INJ), maintenant: T0, acceptes: "autre1234567," + empA[1] });
+const autre = await vgh.comparer({ base: "https://f", f: fauxHtml(INJ.replace("x.js", "y.js")), maintenant: T0, acceptes: empA && empA[1] });
+const change = await vgh.comparer({ base: "https://f", f: fauxHtml(PAGE.replace("Le Fort", "Le Fart")), maintenant: T0, acceptes: empA && empA[1] });
+const espaces = await vgh.comparer({ base: "https://f", f: fauxHtml(PAGE.replace("<body>\n", "<body>\n\n  ")), maintenant: T0 });
+const okI = !ajout.ok && /mentions-legales\.html \(ajout en ligne, empreinte [0-9a-f]{12} : <meta name="x".*<script src="https:\/\/exemple/.test(ajout.ecarts[0])
+  && ajoutOk && ajoutOk.ok && /ajout accepté/.test(ajoutOk.toleres[0])
+  && !autre.ok && !change.ok && /différent à l'octet \d+ .*Le Fart/.test(change.ecarts[0]) && espaces.ok
+  && !vgh.ajoutAccepte("abcd", "abcd") && vgh.ajoutAccepte("0123456789ab", " 0123456789AB ");
+if (!okI) echecs++; console.log((okI ? "  ✓ " : "  ✗ ") + "veille quotidienne : décrit un ajout de Netlify dans le HTML et ne le tolère que par son empreinte");
 const pendu = (u, o) => new Promise((ok, ko) => o && o.signal && o.signal.addEventListener("abort", () => ko(new Error("abort"))));
 const tL = Date.now(); const lent = await vgh.lire("https://f/x", pendu, 50); const cLent = await vgh.commitMain(pendu, 50);
 const recent = await vgh.comparer({ base: "https://f", f: async (u) => /api\.github\.com/.test(u) ? new Response(JSON.stringify({ sha: SHA, commit: { message: "m", committer: { date: new Date(T0 - 6e4).toISOString() } } }), { status: 200 }) : faux("sw.js")(u), maintenant: T0 });

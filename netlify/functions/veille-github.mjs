@@ -44,9 +44,62 @@ export async function lire(url, f = fetch, ms = DELAI_FICHIER) {
   try {
     const r = await f(url, { signal: c.signal, headers: { "user-agent": "Fort-Enigma-Veille", "cache-control": "no-cache" } });
     if (r.status !== 200) return { statut: r.status };
-    return { statut: 200, h: await empreinte(await r.arrayBuffer()) };
+    const buf = await r.arrayBuffer();
+    return { statut: 200, h: await empreinte(buf), buf };
   } catch (e) { return { statut: 0 }; }
   finally { clearTimeout(t); }
+}
+
+// ---- Écart sur un fichier HTML : de quoi s'agit-il ? ----
+// Netlify peut modifier le HTML au moment de le servir (injection de code
+// « Snippet injection », extension…) : la publication est alors identique
+// à GitHub, mais pas le fichier servi (constaté le 15/12/2026 sur
+// index.html et mentions-legales.html). analyserHtml() cherche si le
+// fichier en ligne = le fichier GitHub + des balises ajoutées (<script>,
+// <link>, <meta>, <noscript>, espaces). Un tel ajout n'est toléré QUE si
+// son empreinte figure dans la variable Netlify FORT_AJOUTS_ACCEPTES
+// (empreintes séparées par des virgules, 12 premiers caractères
+// suffisent) : un script ajouté par un tiers reste donc signalé. Dans
+// tous les cas, l'écart est décrit (ajout et son empreinte, ou position
+// de la première différence) pour qu'on sache quoi regarder.
+const AJOUT = /(?:\s+|<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<noscript\b[^>]*>[\s\S]*?<\/noscript\b[^>]*>|<link\b[^>]*>|<meta\b[^>]*>)+/iy;
+export const AJOUTS_MAX = 5, AJOUTS_TAILLE_MAX = 50000;
+const court = (s, n = 80) => s.replace(/\s+/g, " ").trim().slice(0, n);
+
+export async function analyserHtml(enLigne, github) {
+  const L = new TextDecoder().decode(enLigne), G = new TextDecoder().decode(github);
+  const ajouts = []; let i = 0, j = 0, taille = 0;
+  while (i < L.length || j < G.length) {
+    if (i < L.length && j < G.length && L.charCodeAt(i) === G.charCodeAt(j)) { i++; j++; continue; }
+    // écart : un ajout commence ici, ou au dernier « < » commun (ex. « <script » contre « </body> »)
+    let m = null;
+    const dernier = L.lastIndexOf("<", i);
+    for (const k of [i, dernier >= i - 200 ? dernier : -1]) {
+      if (k < 0 || k > i) continue;
+      AJOUT.lastIndex = k; const r = AJOUT.exec(L);
+      if (!r || !r[0].length) continue;
+      const jj = j - (i - k);   // même point dans le fichier GitHub
+      const n = Math.min(8, G.length - jj);   // court : un 2ᵉ ajout peut suivre de près
+      for (const fin of new Set([k + r[0].length, k + r[0].trimEnd().length])) {   // sans les espaces finaux, s'ils existent aussi sur GitHub
+        if (fin > k && L.slice(fin, fin + n) === G.slice(jj, jj + n) && (n > 0 || fin === L.length)) { m = { debut: k, fin, recul: i - k }; break; }
+      }
+      if (m) break;
+    }
+    if (!m || ajouts.length >= AJOUTS_MAX || taille + (m.fin - m.debut) > AJOUTS_TAILLE_MAX) {
+      return { type: "different", decalage: j, enLigne: court(L.slice(Math.max(0, i - 20), i + 60)), github: court(G.slice(Math.max(0, j - 20), j + 60)), tailleEnLigne: enLigne.byteLength, tailleGithub: github.byteLength };
+    }
+    const texte = L.slice(m.debut, m.fin);
+    if (texte.trim()) ajouts.push(texte);
+    taille += texte.length;
+    i = m.fin; j = j - m.recul;
+  }
+  if (!ajouts.length) return { type: "espaces" };   // seuls des espaces diffèrent
+  const h = await empreinte(new TextEncoder().encode(ajouts.join("\n")));
+  return { type: "ajout", empreinte: h.slice(0, 12), extrait: ajouts.map((a) => court(a, 60)).join(" + ") };
+}
+
+export function ajoutAccepte(emp, liste) {
+  return !!emp && String(liste || "").split(",").map((s) => s.trim().toLowerCase()).some((s) => s.length >= 8 && emp.startsWith(s.slice(0, 12)));
 }
 
 // dernier commit de main (pour lire les fichiers à ce commit précis, sans cache) ; repli : « main »
@@ -60,21 +113,37 @@ export async function commitMain(f = fetch, ms = DELAI_COMMIT) {
   return { sha: "main", titre: null, date: null };
 }
 
-export async function comparer({ base, f = fetch, maintenant = Date.now() }) {
+function decrire(x) {
+  if (x.etat === "absent-en-ligne") return x.nom + " (absent en ligne)";
+  const a = x.analyse;
+  if (!a) return x.nom;
+  if (a.type === "ajout") return x.nom + " (ajout en ligne, empreinte " + a.empreinte + " : " + a.extrait + ")";
+  if (a.type === "different") return x.nom + " (différent à l'octet " + a.decalage + " ; en ligne « " + a.enLigne + " », GitHub « " + a.github + " » ; " + a.tailleEnLigne + " / " + a.tailleGithub + " octets)";
+  return x.nom;
+}
+
+export async function comparer({ base, f = fetch, maintenant = Date.now(), acceptes = "" }) {
   const commit = await commitMain(f);
   const res = await Promise.all(FICHIERS.map(async (nom) => {
     const [enLigne, github] = await Promise.all([
       lire(base + "/" + nom + "?veille=" + maintenant, f),
       lire("https://raw.githubusercontent.com/" + DEPOT + "/" + commit.sha + "/" + nom, f),
     ]);
-    let etat = "identique";
+    let etat = "identique", analyse = null;
     if (github.statut !== 200) etat = "github-illisible";
     else if (enLigne.statut !== 200) etat = "absent-en-ligne";
-    else if (enLigne.h !== github.h) etat = "different";
-    return { nom, etat };
+    else if (enLigne.h !== github.h) {
+      etat = "different";
+      if (/\.html$/.test(nom)) {
+        try { analyse = await analyserHtml(enLigne.buf, github.buf); } catch (e) { analyse = null; }
+        if (analyse && (analyse.type === "espaces" || (analyse.type === "ajout" && ajoutAccepte(analyse.empreinte, acceptes)))) etat = "ajout-accepte";
+      }
+    }
+    return { nom, etat, analyse };
   }));
   const ecarts = res.filter((x) => x.etat === "different" || x.etat === "absent-en-ligne");
   const illisibles = res.filter((x) => x.etat === "github-illisible");
+  const tolere = res.filter((x) => x.etat === "ajout-accepte");
   const dateCommit = commit.date ? Date.parse(commit.date) : NaN;
   return {
     verifie: maintenant,
@@ -83,7 +152,8 @@ export async function comparer({ base, f = fetch, maintenant = Date.now() }) {
     commitTitre: commit.titre,
     ok: ecarts.length === 0 && illisibles.length < FICHIERS.length,
     controleImpossible: illisibles.length === FICHIERS.length,
-    ecarts: ecarts.map((x) => x.nom + (x.etat === "absent-en-ligne" ? " (absent en ligne)" : "")),
+    ecarts: ecarts.map(decrire),
+    toleres: tolere.map((x) => x.nom + (x.analyse && x.analyse.empreinte ? " (ajout accepté " + x.analyse.empreinte + ")" : " (espaces seulement)")),
   };
 }
 
@@ -99,7 +169,8 @@ export default async () => {
     const store = await magasin("vigie");
     const base = (env("URL") || "https://fort-enigma.netlify.app").replace(/\/$/, "");
     console.log("[FORT-SYNCHRO] Début de la veille quotidienne.");
-    const r = await comparer({ base, maintenant: t });
+    const r = await comparer({ base, maintenant: t, acceptes: env("FORT_AJOUTS_ACCEPTES") });
+    if (r.toleres.length) console.log("[FORT-SYNCHRO] Écart toléré : " + r.toleres.join(", ") + ".");
     r.relance = null;
     if (!r.ok && !r.controleImpossible && r.commitRecent) {   // commit de moins de 15 min : publication sans doute en cours
       r.ok = true; r.relance = "publication en cours (commit récent), écart non compté : " + r.ecarts.join(", ");
