@@ -14,7 +14,8 @@ mkdirSync(www, { recursive: true });
 
 // tous les fichiers du jeu à la racine (pages, images, icônes…) : liste automatique, pour qu'aucun
 // nouveau fichier (logo, emblème…) ne manque dans les applications
-const fichiers = readdirSync(racine).filter((f) => /\.(html|png|jpe?g|webp|ico|svg|webmanifest)$/i.test(f) || f === "version.json");
+// (+ feuilles de style et scripts du jeu : relief-3d.css, decor-moteur.js, salle-3d.js ; jamais sw.js)
+const fichiers = readdirSync(racine).filter((f) => (/\.(html|png|jpe?g|webp|ico|svg|webmanifest|css|js)$/i.test(f) && f !== "sw.js") || f === "version.json");
 for (const f of fichiers) if (existsSync(join(racine, f))) cpSync(join(racine, f), join(www, f));
 cpSync(join(racine, "decors"), join(www, "decors"), { recursive: true });
 
