@@ -40,17 +40,16 @@
 #app .frame p { text-shadow: 0 1px 2px rgba(0, 0, 0, .42); }
 #app hr, #app .separator, #app .divider { border-color: rgba(211, 176, 111, .36); }
 
-/* ---------- Cartes de contenu : surface minérale ---------- */
+/* ---------- Cartes de contenu : liseré et ombre seulement ----------
+   On ne touche pas à leur fond : certaines (parchemin, cartes claires)
+   ont un fond clair et un texte foncé ; remplacer leur fond rendait ce
+   texte invisible (texte noir sur fond noir). */
 #app .card,
 #app .card-parchment,
 #app .challenge-card,
 #app .result-card,
 #app .choice-card,
 #app .carte-col:not(.locked):not(.grande) {
-  border-color: rgba(204, 165, 99, .5);
-  background-image:
-    linear-gradient(135deg, rgba(255, 239, 202, .07), transparent 36%),
-    linear-gradient(180deg, rgba(49, 45, 54, .22), rgba(11, 13, 21, .2));
   box-shadow:
     0 8px 20px rgba(0, 0, 0, .3),
     inset 0 1px 0 rgba(255, 244, 214, .15);
