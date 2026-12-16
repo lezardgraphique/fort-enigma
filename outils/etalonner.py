@@ -3,6 +3,8 @@
 import sys, os, cv2, numpy as np
 src, dst = sys.argv[1], sys.argv[2]
 os.makedirs(dst, exist_ok=True)
+# Le quartier néon garde ses enseignes saturées et lisibles : pas d'étalonnage.
+SANS_ETALONNAGE = ('neon_',)
 NUIT = ('nuit','nocturne','crypte','pirate','manoir','neon')
 def lut_s(force):
     x = np.arange(256)/255.0
@@ -12,7 +14,7 @@ def lut_s(force):
     s = 1/(1+np.exp(-(x-0.5)*(4+6*force))); s=(s-s.min())/(s.max()-s.min())
     return np.clip(255*(0.55*s+0.45*x),0,255).astype(np.uint8)
 for f in sorted(os.listdir(src)):
-    if not f.endswith('.webp'): continue
+    if not f.endswith('.webp') or f.startswith(SANS_ETALONNAGE): continue
     img = cv2.imread(os.path.join(src,f), cv2.IMREAD_COLOR)
     h, w = img.shape[:2]; nuit = any(k in f for k in NUIT)
     # 1) Micro-contraste (matière de la pierre, du bois, des tissus)
