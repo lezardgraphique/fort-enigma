@@ -64,9 +64,17 @@ export async function lire(url, f = fetch, ms = DELAI_FICHIER) {
 // suffisent) : un script ajouté par un tiers reste donc signalé. Dans
 // tous les cas, l'écart est décrit (ajout et son empreinte, ou position
 // de la première différence) pour qu'on sache quoi regarder.
+// Le HUD de la plateforme Netlify (script « ./netlify/scripts/hud », vu
+// le 16/12/2026 sur index.html et mentions-legales.html avec l'empreinte
+// f27abaf9fdc8) est toléré par défaut : c'est Netlify qui l'ajoute en
+// servant la page, pas un tiers, et la publication reste identique à GitHub.
 const AJOUT = /(?:\s+|<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<noscript\b[^>]*>[\s\S]*?<\/noscript\b[^>]*>|<link\b[^>]*>|<meta\b[^>]*>)+/iy;
 export const AJOUTS_MAX = 5, AJOUTS_TAILLE_MAX = 50000;
 const court = (s, n = 80) => s.replace(/\s+/g, " ").trim().slice(0, n);
+
+// le HUD que la plateforme Netlify injecte dans le HTML servi (attributs variables : async, data-*, variantes d'URL)
+export const HUD_NETLIFY = /^<script\b[^>]*\bsrc="[./]*netlify\/scripts\/hud[^"]*"[^>]*><\/script>$/i;
+export function ajoutNetlify(texte) { return HUD_NETLIFY.test(String(texte || "").trim()); }
 
 export async function analyserHtml(enLigne, github) {
   const L = new TextDecoder().decode(enLigne), G = new TextDecoder().decode(github);
@@ -96,8 +104,9 @@ export async function analyserHtml(enLigne, github) {
     i = m.fin; j = j - m.recul;
   }
   if (!ajouts.length) return { type: "espaces" };   // seuls des espaces diffèrent
+  const netlify = ajouts.every(ajoutNetlify);
   const h = await empreinte(new TextEncoder().encode(ajouts.join("\n")));
-  return { type: "ajout", empreinte: h.slice(0, 12), extrait: ajouts.map((a) => court(a, 60)).join(" + ") };
+  return { type: "ajout", empreinte: h.slice(0, 12), netlify, extrait: ajouts.map((a) => court(a, 60)).join(" + ") };
 }
 
 export function ajoutAccepte(emp, liste) {
@@ -138,7 +147,7 @@ export async function comparer({ base, f = fetch, maintenant = Date.now(), accep
       etat = "different";
       if (/\.html$/.test(nom)) {
         try { analyse = await analyserHtml(enLigne.buf, github.buf); } catch (e) { analyse = null; }
-        if (analyse && (analyse.type === "espaces" || (analyse.type === "ajout" && ajoutAccepte(analyse.empreinte, acceptes)))) etat = "ajout-accepte";
+        if (analyse && (analyse.type === "espaces" || (analyse.type === "ajout" && (analyse.netlify || ajoutAccepte(analyse.empreinte, acceptes))))) etat = "ajout-accepte";
       }
     }
     return { nom, etat, analyse };
@@ -155,7 +164,7 @@ export async function comparer({ base, f = fetch, maintenant = Date.now(), accep
     ok: ecarts.length === 0 && illisibles.length < FICHIERS.length,
     controleImpossible: illisibles.length === FICHIERS.length,
     ecarts: ecarts.map(decrire),
-    toleres: tolere.map((x) => x.nom + (x.analyse && x.analyse.empreinte ? " (ajout accepté " + x.analyse.empreinte + ")" : " (espaces seulement)")),
+    toleres: tolere.map((x) => x.nom + (x.analyse && x.analyse.empreinte ? x.analyse.netlify ? " (HUD Netlify " + x.analyse.empreinte + ")" : " (ajout accepté " + x.analyse.empreinte + ")" : " (espaces seulement)")),
   };
 }
 

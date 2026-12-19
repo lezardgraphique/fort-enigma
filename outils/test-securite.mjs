@@ -97,6 +97,12 @@ const okI = !ajout.ok && /mentions-legales\.html \(ajout en ligne, empreinte [0-
   && !autre.ok && !change.ok && /différent à l'octet \d+ .*Le Fart/.test(change.ecarts[0]) && espaces.ok
   && !vgh.ajoutAccepte("abcd", "abcd") && vgh.ajoutAccepte("0123456789ab", " 0123456789AB ");
 if (!okI) echecs++; console.log((okI ? "  ✓ " : "  ✗ ") + "veille quotidienne : décrit un ajout de Netlify dans le HTML et ne le tolère que par son empreinte");
+// HUD que la plateforme Netlify injecte elle-même (constaté le 16/12/2026, empreinte f27abaf9fdc8) : toléré sans configuration
+const HUD = PAGE.replace("</body>", '<script async src="./netlify/scripts/hud?variant=public" data-x="1"></script>\n</body>');
+const hudOk = await vgh.comparer({ base: "https://f", f: fauxHtml(HUD), maintenant: T0 });
+const hudFaux = await vgh.comparer({ base: "https://f", f: fauxHtml(HUD.replace("./netlify/scripts/hud", "https://exemple.netlify.app/x")), maintenant: T0 });
+const okHud = hudOk.ok && /HUD Netlify [0-9a-f]{12}/.test(hudOk.toleres[0]) && !hudFaux.ok && vgh.ajoutNetlify('<script async src="./netlify/scripts/hud?variant=public"></script>') && !vgh.ajoutNetlify('<script async src="https://exemple.netlify.app/x.js"></script>');
+if (!okHud) echecs++; console.log((okHud ? "  ✓ " : "  ✗ ") + "veille quotidienne : tolère le HUD de la plateforme Netlify, et lui seul");
 const pendu = (u, o) => new Promise((ok, ko) => o && o.signal && o.signal.addEventListener("abort", () => ko(new Error("abort"))));
 const tL = Date.now(); const lent = await vgh.lire("https://f/x", pendu, 50); const cLent = await vgh.commitMain(pendu, 50);
 const recent = await vgh.comparer({ base: "https://f", f: async (u) => /api\.github\.com/.test(u) ? new Response(JSON.stringify({ sha: SHA, commit: { message: "m", committer: { date: new Date(T0 - 6e4).toISOString() } } }), { status: 200 }) : faux("sw.js")(u), maintenant: T0 });
