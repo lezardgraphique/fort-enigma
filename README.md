@@ -19,6 +19,15 @@ qui rejoignent aussitôt le jeu.
 
 Le décor de fond est rendu par `decor-moteur.js` (PixiJS v8), construit depuis `outils/moteur-decor/decor.mjs` (`cd outils/moteur-decor && npm install && npm run build`). Il redessine le décor HD de FortFond en une seule passe WebGL : caméra 2,5D grâce aux cartes `decors/profondeur/`, lanternes qui vacillent grâce aux cartes `decors/lumieres/`, brume et lucioles. Les objets HTML du décor (grande roue, sapin, étals, doublons) suivent la profondeur de leur emplacement et restent cliquables. La qualité suit le palier de FortEngine et la fluidité mesurée : 60 images/s et ombres sur les machines puissantes, 30 images/s ailleurs, décor CSS d'origine en mode économe ou si l'appareil n'arrive plus à suivre. Le moteur n'est téléchargé qu'après l'affichage du jeu.
 
+**Carte graphique de l'appareil (v96).** Au lancement, une sonde WebGL jetable (une fois par session) regarde si le rendu passe par un vrai GPU (`failIfMajorPerformanceCaveat`), lequel (`WEBGL_debug_renderer_info` quand le navigateur le donne) et la taille de texture maximale :
+- rendu logiciel (SwiftShader, llvmpipe, « Basic Render Driver »…) ou textures de moins de 2048 px : le moteur ne démarre pas, décor CSS d'origine, aucun calcul sur le processeur ;
+- GPU d'entrée de gamme connu (Mali-4xx/T6xx/T7xx, Adreno 3xx-6xx anciens, PowerVR, Intel HD anciens…) : niveau économe d'office (30 images/s, définition ×0,75, sans brume ni lucioles ni 3D) ;
+- GPU puissant sur PC (RTX, GTX récentes, Radeon RX, Apple M) : niveau haut (60 images/s) même quand le jeu est en palier équilibré ; sur téléphone on reste au palier du jeu pour ménager la batterie.
+- Le niveau appris par la mesure de fluidité est retenu pour ce GPU (`localStorage`, clé `decor-niveau:<GPU>`) : un appareil qui a saccadé une fois repart directement au bon niveau.
+- Économies par image : le cadrage n'est relu qu'au redimensionnement (`ResizeObserver`) ou toutes les secondes, la position de base des objets HTML n'est lue qu'une fois par élément, et leur style n'est réécrit que s'ils bougent d'au moins 0,1 px.
+- Garde-fous : une erreur de rendu (shader refusé par un pilote, contexte abîmé) arrête le moteur net et rend le décor CSS, au lieu de répéter l'erreur à chaque image ; une erreur dans la salle 3D la coupe et repasse au décor 2,5D. PixiJS est figé en 8.23.0 pour que la construction soit reproductible.
+- Essai : `outils-tests/gpu-decor.js` (rendu logiciel → moteur coupé ; GPU simulés modeste / courant / puissant → niveaux 2 / 1 / 0).
+
 La crypte (utilisée aussi pour la prison et le tombeau) est une vraie salle 3D : `salle-3d.js` (Three.js, construit depuis `outils/salle-3d/salle3d.mjs`), chargé seulement quand on y entre. Les cartes se régénèrent avec `outils/profondeur.py` et `outils/lumieres.py`.
 
 ---

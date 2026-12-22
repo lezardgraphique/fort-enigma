@@ -21,6 +21,49 @@ import { Application, Sprite, Texture, Container, Mesh, Geometry, Shader, Partic
 import 'pixi.js/unsafe-eval';
 
 const D = document, W = window, H = D.documentElement;
+
+/* ---------- la carte graphique de l'appareil ----------
+ * Une sonde, une fois par session : un petit contexte WebGL jetable pour savoir
+ *   - si le rendu passe par un vrai GPU (failIfMajorPerformanceCaveat) ;
+ *   - quel GPU c'est (WEBGL_debug_renderer_info, quand le navigateur le donne) ;
+ *   - la taille de texture maximale (un décor HD fait 2048 px).
+ * Rendu logiciel (SwiftShader, llvmpipe, « Basic Render Driver »…) ou textures
+ * trop petites : décor CSS d'origine, le CPU ne calcule rien. GPU d'entrée de
+ * gamme connu : niveau économe d'office. Puissant : on peut viser 60 images/s.
+ * Ce que la mesure de fluidité apprend est retenu pour ce GPU (localStorage),
+ * pour ne pas repasser par des saccades à chaque visite. */
+const LOGICIEL = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|mesa offscreen|virtualbox|vmware/i;
+const MODESTE = /mali-(4\d\d|t[67]\d\d|g31|g51|g52)|adreno[^0-9]*(3\d\d|4\d\d|50\d|51\d|60\d)|powervr|sgx|videocore|intel\(r\) (hd|gma)|intel hd graphics( [2-5]\d{2,3})?$|gma |uhd graphics 6\d\d|tegra|vivante/i;
+const PUISSANT = /rtx|gtx 1[0-9]{3}|gtx 9[6-9]0|radeon (rx|pro)|apple m[1-9]|adreno[^0-9]*(7\d\d|8\d\d)|mali-g7\d|immortalis|arc a\d/i;
+function sonderGPU() {
+  let r = null;
+  try { r = JSON.parse(sessionStorage.getItem('decor-gpu') || 'null'); } catch (e) {}
+  if (r) return r;
+  r = { ok: false, logiciel: false, nom: '', tex: 0, palier: 1 };
+  try {
+    const c = D.createElement('canvas'); c.width = c.height = 4;
+    const opts = { failIfMajorPerformanceCaveat: true, powerPreference: 'low-power', antialias: false, depth: false, stencil: false };
+    let gl = c.getContext('webgl2', opts) || c.getContext('webgl', opts);
+    if (!gl) {                                    // pas de vrai GPU : on regarde s'il y a au moins du logiciel
+      const g2 = c.getContext('webgl2') || c.getContext('webgl');
+      r.logiciel = !!g2; gl = g2;
+    }
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      r.nom = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '').slice(0, 120);
+      r.tex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
+      if (LOGICIEL.test(r.nom)) r.logiciel = true;
+      r.ok = !r.logiciel && r.tex >= 2048;
+      r.palier = !r.ok ? 3 : MODESTE.test(r.nom) ? 2 : PUISSANT.test(r.nom) ? 0 : 1;
+      const perdre = gl.getExtension('WEBGL_lose_context'); if (perdre) perdre.loseContext();   // on rend la place tout de suite
+    } else r.palier = 3;
+  } catch (e) { r.palier = 3; }
+  try { sessionStorage.setItem('decor-gpu', JSON.stringify(r)); } catch (e) {}
+  return r;
+}
+const GPU = sonderGPU();
+const CLE_GPU = 'decor-niveau:' + (GPU.nom || 'inconnu').replace(/\s+/g, ' ').slice(0, 80);
+function niveauRetenu() { try { const v = parseInt(localStorage.getItem(CLE_GPU), 10); return isNaN(v) ? 0 : Math.min(3, Math.max(0, v)); } catch (e) { return 0; } }
 const MOTIF = /decors\/([a-z0-9_]+_[LP])\.webp/;
 const souris = W.matchMedia && W.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const mq = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -28,7 +71,7 @@ let tropLent = false;
 try { tropLent = sessionStorage.getItem('decor-off') === '1'; } catch (e) {}
 
 function econome() {
-  return tropLent || niveauVoulu() >= 3 || (mq && mq.matches) || /(^|\s)(ios-ancien|ios-allege|fp-calme)(\s|$)/.test(H.className);
+  return tropLent || niveauVoulu() >= 3 || (GPU.palier >= 3 && !W.__decorSansGardeFou) || (mq && mq.matches) || /(^|\s)(ios-ancien|ios-allege|fp-calme)(\s|$)/.test(H.className);
 }
 function nuitOuSoir(nom) {
   return /nuit|soir|nocturne|crypte|pirate|manoir|neon|bibliotheque|laboratoire/.test(nom);
@@ -94,10 +137,19 @@ const NIVEAUX = [
 ];
 let niveauMesure = 0, remontees = 0;
 try { niveauMesure = +(sessionStorage.getItem('decor-niveau') || 0) || 0; } catch (e) {}
+niveauMesure = Math.max(niveauMesure, niveauRetenu());          // ce que ce GPU a déjà montré
+function plancherGPU() { return W.__decorSansGardeFou ? 0 : Math.min(GPU.palier, 2); }
 function tierJeu() { const v = parseInt(H.getAttribute('data-fx-tier'), 10); return isNaN(v) ? 1 : v; }
-function niveauVoulu() { return Math.min(3, Math.max(niveauMesure, tierJeu())); }
+function niveauVoulu() {
+  // un GPU puissant (sur PC) autorise le niveau haut même si le jeu est « équilibré » ; sinon on suit le jeu
+  const jeu = GPU.palier === 0 && souris && tierJeu() === 1 ? 0 : tierJeu();   // sur téléphone, on ménage la batterie
+  return Math.min(3, Math.max(niveauMesure, jeu, plancherGPU()));
+}
 let niveau = -1, Q = NIVEAUX[1];
-function memoriserNiveau() { try { sessionStorage.setItem('decor-niveau', String(niveauMesure)); } catch (e) {} }
+function memoriserNiveau() {
+  try { sessionStorage.setItem('decor-niveau', String(niveauMesure)); } catch (e) {}
+  try { localStorage.setItem(CLE_GPU, String(niveauMesure)); } catch (e) {}
+}
 function appliquerNiveau() {
   const n = niveauVoulu();
   if (n === niveau || n >= 3) return;
@@ -278,8 +330,18 @@ function placer() {
 }
 
 /* Même cadrage que la couche CSS (background-size: cover + background-position). */
-let cadre = { cw: 0, ch: 0, px: 0, py: 0 };
+let cadre = { cw: 0, ch: 0, px: 0, py: 0 }, aCadrer = true, dernierCadrage = 0, observe = null, ro = null;
+function surveillerTaille() {
+  if (observe === couche) return;
+  if (ro) ro.disconnect();
+  observe = couche; aCadrer = true;
+  if (W.ResizeObserver) { ro = new ResizeObserver(() => { aCadrer = true; }); ro.observe(couche); }
+}
 function cadrer(force) {
+  surveillerTaille();
+  const t = performance.now();
+  if (!force && !aCadrer && t - dernierCadrage < 1000) return false;   // rien n'a bougé : aucune lecture
+  aCadrer = false; dernierCadrage = t;
   const cw = couche.clientWidth, ch = couche.clientHeight;
   const cs = getComputedStyle(couche), pos = (cs.backgroundPosition || '50% 40%').split(' ');
   const px = (parseFloat(pos[0]) || 50) / 100, py = (parseFloat(pos[1] || pos[0]) || 40) / 100;
@@ -296,6 +358,7 @@ function cadrer(force) {
 }
 
 /* ---------- objets HTML de la couche : ils suivent la profondeur ---------- */
+const bases = new WeakMap();                        // élément → { inline, bx, by }
 function restaurer() {
   objets.forEach((o) => { o.el.style.translate = o.inline; });
   objets = [];
@@ -315,13 +378,19 @@ function recenserObjets() {
     const v = (r.top + r.height * 0.85 - r0.top - cadre.oy) / cadre.dh; // pied de l'objet
     if (u < 0 || u > 1 || v < 0 || v > 1) continue;
     const d = profPixels[Math.floor(v * (profH - 1)) * profL + Math.floor(u * (profL - 1))] / 255;
-    // le jeu centre certains objets avec la propriété translate : on compose avec elle
+    // le jeu centre certains objets avec la propriété translate : on compose avec elle.
+    // Lecture faite une seule fois par élément (elle force un recalcul de style).
+    let b = bases.get(el);
     const inline = el.style.translate;
-    el.style.translate = '';
-    const base = getComputedStyle(el).translate;
-    const [bx, by] = base && base !== 'none' ? (base.split(' ').concat('0px')).slice(0, 2) : ['0px', '0px'];
-    el.style.translate = inline;
-    objets.push({ el, k: d - FOCALE, inline, bx: inline ? (inline.split(' ')[0]) : bx, by: inline ? (inline.split(' ')[1] || '0px') : by });
+    if (!b || b.inline !== inline) {
+      el.style.translate = '';
+      const base = getComputedStyle(el).translate;
+      const [bx, by] = base && base !== 'none' ? (base.split(' ').concat('0px')).slice(0, 2) : ['0px', '0px'];
+      el.style.translate = inline;
+      b = { inline, bx: inline ? inline.split(' ')[0] : bx, by: inline ? (inline.split(' ')[1] || '0px') : by };
+      bases.set(el, b);
+    }
+    objets.push({ el, k: d - FOCALE, inline: b.inline, bx: b.bx, by: b.by, vu: '' });
   }
 }
 
@@ -349,10 +418,15 @@ function surveiller(t) {
 }
 
 function boucle(t) {
+  try { etape(t); }
+  catch (e) { perdu = true; enMarche = false; try { masquer(); } catch (e2) {} }
+}
+function etape(t) {
   surveiller(t);
   if (D.hidden || econome() || perdu) { enMarche = false; masquer(); return; }
   requestAnimationFrame(boucle);
   appliquerNiveau();
+  if (!pret && demande) return;                        // un décor se charge : on attend
   if (t - dernierRendu < 1000 / Q.ips - 3) return;  // 60 ou 30 images/s selon le niveau
   dernierRendu = t;
   const info = coucheVisible();
@@ -367,12 +441,13 @@ function boucle(t) {
   if (mode3d) {
     cam.x += (cible.x - cam.x) * 0.05; cam.y += (cible.y - cam.y) * 0.05;
     if (info.el !== couche) { couche = info.el; W.Salle3D.monter(couche, { souris, ombres: Q.ombres && souris, ratio: Q.res }); }
-    W.Salle3D.rendre(t, cam.x, cam.y);
+    try { W.Salle3D.rendre(t, cam.x, cam.y); }
+    catch (e) { quitter3D(); Q = Object.assign({}, Q, { salle3d: false }); W.__decorSans3D = true; actuel = ''; demande = ''; pret = false; }
     return;
   }
   if (info.el !== couche) { couche = info.el; placer(); cadrer(true); recenserObjets(); }
   placer();
-  if (cadrer(false) || t - dernierObjets > 2500) { recenserObjets(); dernierObjets = t; }
+  if (cadrer(false) || t - dernierObjets > 5000) { recenserObjets(); dernierObjets = t; }
 
   const s = s3;
   cam.x += (cible.x - cam.x) * 0.05;
@@ -383,7 +458,9 @@ function boucle(t) {
   const cx = cam.x * AMPL, cy = cam.y * AMPL * 0.6;
   u.uCam[0] = cx; u.uCam[1] = cy;
   for (const o of objets) {
-    const dx = (-cx * o.k * cadre.dw).toFixed(1), dy = (-cy * o.k * cadre.dh).toFixed(1);
+    const dx = (-cx * o.k * cadre.dw).toFixed(1), dy = (-cy * o.k * cadre.dh).toFixed(1), v = dx + ',' + dy;
+    if (v === o.vu) continue;                          // déplacement inférieur à 0,1 px : on ne touche pas au style
+    o.vu = v;
     o.el.style.translate = 'calc(' + o.bx + ' + ' + dx + 'px) calc(' + o.by + ' + ' + dy + 'px)';
   }
 
@@ -409,7 +486,8 @@ function boucle(t) {
     p.alpha = (nuit ? 0.75 : 0.35) * (0.5 + 0.5 * Math.sin(s * 1.7 + p.phase));
   }
 
-  app.render();
+  try { app.render(); }
+  catch (e) { perdu = true; enMarche = false; masquer(); }   // pilote capricieux : décor CSS d'origine
 }
 
 function demarrer() {
@@ -437,7 +515,7 @@ async function lancer() {
   demarrer();
 }
 
-W.__decorEtat = () => ({ niveau, tierJeu: tierJeu(), niveauMesure, mode3d, moteur: !!app, renderer: app && app.renderer.name, pret, actuel, enMarche, perdu, econome: econome(), objets: objets.length });
+W.__decorEtat = () => ({ gpu: GPU, niveau, tierJeu: tierJeu(), niveauMesure, mode3d, moteur: !!app, renderer: app && app.renderer.name, pret, actuel, enMarche, perdu, econome: econome(), objets: objets.length });
 
 let essais = 0;
 (function attendre() {
