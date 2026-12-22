@@ -28,6 +28,8 @@ Le décor de fond est rendu par `decor-moteur.js` (PixiJS v8), construit depuis 
 - Garde-fous : une erreur de rendu (shader refusé par un pilote, contexte abîmé) arrête le moteur net et rend le décor CSS, au lieu de répéter l'erreur à chaque image ; une erreur dans la salle 3D la coupe et repasse au décor 2,5D. PixiJS est figé en 8.23.0 pour que la construction soit reproductible.
 - Essai : `outils-tests/gpu-decor.js` (rendu logiciel → moteur coupé ; GPU simulés modeste / courant / puissant → niveaux 2 / 1 / 0).
 
+**Anti-clignotement sur écran tactile (v97).** Sur téléphone, des blocs rectangulaires du décor ou des boutons disparaissaient un instant : l'accueil dépassait le budget de mémoire graphique de Chrome. Règles en fin de `relief-3d.css` : plus de flou derrière la carte (fond plus dense), une seule nappe de neige, calques vides ou en double retirés, marché et chevaux du carrousel masqués à la verticale (ils sont derrière la carte). Le moteur ne décale plus les objets HTML sur tactile. Mesure à 412×780 ×3 : de 134 à 52 calques, de 326 à 201 Mo au plus.
+
 La crypte (utilisée aussi pour la prison et le tombeau) est une vraie salle 3D : `salle-3d.js` (Three.js, construit depuis `outils/salle-3d/salle3d.mjs`), chargé seulement quand on y entre. Les cartes se régénèrent avec `outils/profondeur.py` et `outils/lumieres.py`.
 
 ---

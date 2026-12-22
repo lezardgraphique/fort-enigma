@@ -365,6 +365,9 @@ function restaurer() {
 }
 function recenserObjets() {
   restaurer();
+  // Écran tactile : le décalage serait de 1 à 2 px, invisible, mais il ferait redessiner
+  // 30 fois par seconde de grands calques HTML et saturerait la mémoire graphique (v97).
+  if (!souris) return;
   if (!couche || !profPixels) return;
   const r0 = couche.getBoundingClientRect();
   const liste = new Set([

@@ -193,3 +193,52 @@ body[data-screen="accueil"] #goCartes {
    « ajuste-accueil » réduit légèrement l'échelle des cartes (au plus -28 %)
    plutôt que de les cacher dans un défilement. */
 body[data-screen="accueil"] .frame-scroll > * { zoom: var(--accueil-zoom, 1); }
+
+/* ---------- Anti-clignotement sur téléphone et tablette (v97) ----------
+   Symptôme : des blocs rectangulaires du décor, du logo ou des boutons
+   disparaissaient un instant. Chrome garde chaque calque animé en mémoire
+   graphique ; au-delà de son budget, il laisse des blocs vides.
+   On retire donc, sur écran tactile, les calques invisibles, en double ou
+   trop grands. Rien ne change sur PC. */
+#treasureLayer:empty { display: none !important; }   /* plein écran, vide hors salle du trésor */
+@media (hover: none), (pointer: coarse) {
+  /* flou recalculé à chaque image derrière la carte : remplacé par un fond plus dense */
+  html body:not([data-screen=intro]):not(#_a) #app .frame.frame,
+  html body:not(#_a) #fortDailyContract,
+  html body:not(#_a) #app .btn,
+  html body:not(#_a) .gardien-chat-fab {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html body:not([data-screen=intro]):not(#_a) #app .frame.frame {
+    background-image: linear-gradient(180deg, rgba(27, 26, 42, .95), rgba(15, 14, 26, .97)) !important;
+  }
+  /* teinte d'univers : calque fondu plein écran, inutile quand elle est transparente */
+  #ff-teinte:not([style]), #ff-teinte[style*="transparent"] { display: none !important; }
+  /* le moteur de décor dessine déjà la brume */
+  html.decor-actif #am-scene .am-brume { display: none !important; }
+  /* neige : une nappe à peine plus haute que l'écran au lieu de deux nappes doubles */
+  #am-scene .am-flocons.am-f2 { display: none !important; }
+  #am-scene .am-flocons.am-f1 {
+    top: -140px; height: calc(100% + 140px);
+    background-size: 120px 140px, 60px 70px;
+    animation: am-neige-mobile 5s linear infinite;
+  }
+  /* un seul bouton « respire » : l'action principale */
+  #goSoiree, #goPlateau { animation: none !important; }
+}
+/* Téléphone à la verticale, accueil : le marché et l'intérieur du carrousel sont
+   entièrement derrière la carte. visibility (et non display) garde leur position,
+   que le jeu relit ; la grande roue, le chapiteau, les maisons et le panneau Instagram restent visibles. */
+@media (hover: none) and (orientation: portrait) and (max-width: 600px) {
+  body[data-screen=accueil] .pp-port > :not(.pf-calque):not(.hb),
+  body[data-screen=accueil] .pp-port > :not(.pf-calque):not(.hb) *,
+  body[data-screen=accueil] .pf-devant > :not(.pf-panneau), body[data-screen=accueil] .pf-devant > :not(.pf-panneau) *,
+  body[data-screen=accueil] .pf-arriere .pp-gardien-port, body[data-screen=accueil] .pf-arriere .pp-gardien-port *,
+  body[data-screen=accueil] .pf-cav, body[data-screen=accueil] .pf-cav *,
+  body[data-screen=accueil] .pf-chenille {
+    visibility: hidden !important; animation: none !important;
+  }
+}
+@keyframes am-neige-mobile { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 140px, 0); } }
+@media (prefers-reduced-motion: reduce) { #am-scene .am-flocons.am-f1 { animation: none !important; } }
