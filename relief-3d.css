@@ -215,15 +215,11 @@ body[data-screen="accueil"] .frame-scroll > * { zoom: var(--accueil-zoom, 1); }
   }
   /* teinte d'univers : calque fondu plein écran, inutile quand elle est transparente */
   #ff-teinte:not([style]), #ff-teinte[style*="transparent"] { display: none !important; }
-  /* le moteur de décor dessine déjà la brume */
-  html.decor-actif #am-scene .am-brume { display: none !important; }
-  /* neige : une nappe à peine plus haute que l'écran au lieu de deux nappes doubles */
-  #am-scene .am-flocons.am-f2 { display: none !important; }
-  #am-scene .am-flocons.am-f1 {
-    top: -140px; height: calc(100% + 140px);
-    background-size: 120px 140px, 60px 70px;
-    animation: am-neige-mobile 5s linear infinite;
-  }
+  /* nappes animées plein écran (brume, neige, rais) : les gros flocons suffisent à l'ambiance */
+  #am-scene .am-brume, #am-scene .am-flocons, #am-scene .am-rais { display: none !important; }
+  #mt-meteo .mt-nuages { display: none !important; }
+  /* décor fixe : plus de zoom lent sur l'image plein écran */
+  html body .ff-couche.ff-vu { animation: none !important; will-change: auto !important; }
   /* un seul bouton « respire » : l'action principale */
   #goSoiree, #goPlateau { animation: none !important; }
 }
@@ -240,5 +236,3 @@ body[data-screen="accueil"] .frame-scroll > * { zoom: var(--accueil-zoom, 1); }
     visibility: hidden !important; animation: none !important;
   }
 }
-@keyframes am-neige-mobile { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 140px, 0); } }
-@media (prefers-reduced-motion: reduce) { #am-scene .am-flocons.am-f1 { animation: none !important; } }

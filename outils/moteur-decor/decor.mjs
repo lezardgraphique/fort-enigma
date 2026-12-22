@@ -71,6 +71,9 @@ let tropLent = false;
 try { tropLent = sessionStorage.getItem('decor-off') === '1'; } catch (e) {}
 
 function econome() {
+  // téléphone ou tablette à GPU modeste (PowerVR du Moto g56, petits Mali/Adreno…) : le décor peint
+  // suffit ; la toile WebGL et ses textures prendraient la mémoire des calques de l'interface (v97)
+  if (!souris && GPU.palier >= 2 && !W.__decorSansGardeFou) return true;
   return tropLent || niveauVoulu() >= 3 || (GPU.palier >= 3 && !W.__decorSansGardeFou) || (mq && mq.matches) || /(^|\s)(ios-ancien|ios-allege|fp-calme)(\s|$)/.test(H.className);
 }
 function nuitOuSoir(nom) {
