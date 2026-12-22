@@ -14,9 +14,21 @@ mkdirSync(www, { recursive: true });
 
 // tous les fichiers du jeu à la racine (pages, images, icônes…) : liste automatique, pour qu'aucun
 // nouveau fichier (logo, emblème…) ne manque dans les applications
-const fichiers = readdirSync(racine).filter((f) => /\.(html|png|jpe?g|webp|ico|svg|webmanifest)$/i.test(f) || f === "version.json");
+// y compris les styles et scripts chargés par index.html (relief-3d.css, decor-moteur.js, salle-3d.js) ;
+// sw.js reste exclu : l'application a déjà tout sur l'appareil
+const fichiers = readdirSync(racine).filter((f) => (/\.(html|css|js|png|jpe?g|webp|ico|svg|webmanifest)$/i.test(f) && f !== "sw.js") || f === "version.json");
 for (const f of fichiers) if (existsSync(join(racine, f))) cpSync(join(racine, f), join(www, f));
 cpSync(join(racine, "decors"), join(www, "decors"), { recursive: true });
+if (existsSync(join(racine, "pubs"))) cpSync(join(racine, "pubs"), join(www, "pubs"), { recursive: true });
+
+// garde-fou : tout fichier local appelé par index.html doit être embarqué
+{
+  const page = readFileSync(join(racine, "index.html"), "utf8");
+  const appeles = new Set([...page.matchAll(/(?:\.src\s*=\s*|<(?:link|script)\b[^>]*?\b(?:href|src)=)["']([\w.-]+\.(?:css|js))["']/g)].map((m) => m[1]));
+  const manquants = [...appeles].filter((f) => f !== "sw.js" && !existsSync(join(www, f)));
+  if (manquants.length) { console.error("fichiers du jeu manquants dans www/ :", manquants.join(", ")); process.exit(1); }
+  console.log("styles et scripts embarqués :", [...appeles].join(", "));
+}
 
 // la version de l'application suit celle du jeu : 1.<mois depuis 2026>.<jour×100+heure>
 try {
