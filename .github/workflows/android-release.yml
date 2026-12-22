@@ -1,0 +1,59 @@
+name: Android (Release APK + AAB)
+
+# Range dans une Release GitHub l'APK et l'AAB déjà construits et signés par
+# « Applications (PC et Android) » et « Google Play (AAB signé) » pour le commit courant.
+# À lancer à la main, une fois ces deux fabrications terminées.
+
+on:
+  workflow_dispatch:
+    inputs:
+      etiquette:
+        description: "Étiquette de la Release (ex. android-v97)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ETIQUETTE: ${{ github.event.inputs.etiquette }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupérer, contrôler et publier
+        run: |
+          set -euo pipefail
+          [[ "$ETIQUETTE" =~ ^android-v[0-9][0-9.]*$ ]] || { echo "::error::Étiquette attendue : android-v<numéro>"; exit 1; }
+          N="${ETIQUETTE#android-}"
+          # dernière fabrication réussie dont le commit contient le même jeu (seuls les workflows ont pu changer)
+          git fetch -q --deepen=20
+          trouver() {
+            gh run list --workflow "$1" --status success --limit 10 --json databaseId,headSha --jq '.[]|"\(.databaseId) \(.headSha)"' |
+            while read -r id sha; do
+              if git diff --quiet "$sha" HEAD -- . ':!.github' 2>/dev/null; then echo "$id"; break; fi
+            done
+          }
+          A=$(trouver play-store.yml); P=$(trouver portage.yml)
+          [ -n "$A" ] && [ -n "$P" ] || { echo "::error::Lancer d'abord les deux fabrications sur ce commit."; exit 1; }
+          gh run download "$A" -n fort-enigma-play-aab
+          gh run download "$P" -n fort-enigma-Android
+          mv fort-enigma-play.aab "fort-enigma-$N.aab"; mv fort-enigma.apk "fort-enigma-$N.apk"
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "fort-enigma-$N.apk" | tee certs.txt
+          ! grep -q "Android Debug" certs.txt || { echo "::error::APK signé avec une clé de débogage"; exit 1; }
+          "$ANDROID_HOME/build-tools/$BT/aapt2" dump badging "fort-enigma-$N.apk" | grep -E '^package|[sS]dkVersion'
+          jarsigner -verify "fort-enigma-$N.aab" | grep "jar verified"
+          for f in relief-3d.css decor-moteur.js salle-3d.js version.json; do
+            unzip -p "fort-enigma-$N.apk" "assets/public/$f" | cmp - "$f"
+            unzip -p "fort-enigma-$N.aab" "base/assets/public/$f" | cmp - "$f"
+          done
+          echo "contenu identique au dépôt"
+          sha256sum fort-enigma-"$N".a*
+          NOTE=$(node -p "require('./version.json').nouveautes.map(x=>'- '+x).join('\n')")
+          gh release create "$ETIQUETTE" "fort-enigma-$N.apk" "fort-enigma-$N.aab" --target "$GITHUB_SHA" \
+            --title "Fort Énigma $N (Android)" \
+            --notes "$NOTE"$'\n\n'"**.apk** : à installer directement sur un téléphone. **.aab** : à envoyer dans la Google Play Console."
