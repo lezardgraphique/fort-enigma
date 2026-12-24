@@ -1223,3 +1223,9 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Complément au calme** : 20 s après le chargement, la page demande au service worker (`completer-decors`) de compléter les autres décors, un par un — sauf en mode économie de données ou sur réseau 2G/3G, où ils sont mis en cache au fil de la partie.
 - Décors servis **cache d'abord** ; une fois par version, chacun est revérifié par une requête conditionnelle (`If-None-Match` / `If-Modified-Since`) : 304 s'il n'a pas changé, nouvelle image s'il a été repeint.
 - Mesure (`outils-tests/cache-sw.js`, téléphone émulé, serveur local qui compte les octets) : première visite 11,8 → 4,7 Mo dans les 12 premières secondes ; mise à jour du jeu 5,3 Mo → 0,01 Mo ; jeu jouable hors connexion, décors compris.
+
+## Accueil épuré et icônes dessinées (décembre 2026)
+
+- Couches `fort-accueil-epure` (style) et `fort-iconographie` (script), en fin de page.
+- **Carte d'accueil** : blason, titre, bannière de l'événement sur une ligne, « Jouer en solo ». « Journée entre amis » et « Mode plateau » se déplient avec « Autres façons de jouer » (`#ep-plus`). Règles, Légendes et Mes cartes deviennent des icônes rondes (nom au survol, `aria-label` conservé). La phrase d'accueil, l'accroche, les statistiques, l'horloge et le bouton météo quittent la carte ; « Météo locale dans le décor » et « Offrir un café au créateur » passent dans le menu ☰ (`#ep-menu-meteo`, `#ep-menu-cafe`). Une fois la météo acceptée, elle se réaffiche sur la carte.
+- **Icônes** : 48 icônes SVG au trait (24 × 24, `currentColor`), qui remplacent les emojis d'interface dans les boutons, titres d'écran, pastilles, menu et barre du bas (table `E` emoji → icône). Le contenu des épreuves garde ses emojis. Un `MutationObserver` (regroupé par image) pose les icônes à chaque rendu d'écran.
