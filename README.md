@@ -1237,6 +1237,15 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
 
+## Décorations de fête raccord avec le château (décembre 2026)
+
+Les éléments des fêtes reprennent la facture peinte du décor :
+
+- passages du ciel (`#fa-ciel`) réduits et lointains, en silhouettes nocturnes avec liseré de lune ; cloches en bronze, colombes et papillons aux tons éteints ;
+- objets de la Chasse de saison et décorations posées sur la carte (sapin, cadeaux) redessinés avec ombrage, contour brun et couleurs désaturées, plus sombres la nuit ;
+- particules emoji remplacées par de petites silhouettes dessinées (couche `fort-fetes-raccord`) ;
+- icône « sapin » redessinée pour rester lisible en petit.
+
 ## Animations de fête dans le ciel (décembre 2026)
 
 - Couches `fort-fetes-anim-style` / `fort-fetes-anim` (`#fa-ciel`, z-index 1, derrière la carte), selon `FortFetes.fete` : traîneau et rennes (Noël), feux d'artifice dorés (Nouvel An) ou bleu-blanc-rouge (14 Juillet), sorcière sur son balai (Halloween), cloches volantes (Pâques), colombes et cœur (Saint-Valentin), papillons (1er mai), lampions qui s'envolent (Fête de la musique). Les saisons n'en ont pas.
