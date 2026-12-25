@@ -1237,6 +1237,12 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
 
+## Manèges fluides et toujours calés (décembre 2026)
+
+- Carrousel : chaque cheval est une pile de calques qui ne font chacun qu'un mouvement sinusoïdal composité (gauche-droite, avant-arrière avec taille et ombre, pivot du corps) ; un seul exemplaire par cheval, passage devant/derrière le mât sur les côtés (z-index), plus de fondu entre deux copies ni de retournement brusque.
+- Recalage (`fort-maneges-synchro`) : toutes les 4 s et au retour sur la page, les animations de la grande roue et du carrousel sont recalées sur leur référence (une animation suspendue puis reprise ne peut plus décaler une nacelle ou un cheval).
+- Positions de départ écrites en ligne : manège correct aussi quand les mouvements sont réduits.
+
 ## Relief des manèges et du sapin (décembre 2026)
 
 - Grande roue : piètement tubulaire avec paire arrière dans l'ombre, socle en volume, double cerclage à entretoises ; l'éclairage est un calque fixe posé sur le rotor (la lumière ne tourne pas avec la roue) ; nacelles bombées, moyeu métallique.
