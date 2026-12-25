@@ -1237,6 +1237,12 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
 
+## Relief des manèges et du sapin (décembre 2026)
+
+- Grande roue : piètement tubulaire avec paire arrière dans l'ombre, socle en volume, double cerclage à entretoises ; l'éclairage est un calque fixe posé sur le rotor (la lumière ne tourne pas avec la roue) ; nacelles bombées, moyeu métallique.
+- Carrousel : toit conique éclairé à gauche et ombré à droite, lambrequin festonné, plancher en galette (dessus et tranche), mât de laiton, chevaux modelés (selle, crinière) sur barres torsadées.
+- Sapin du marché : modelé radial de chaque étage, ombre portée d'un étage sur l'autre, touffes d'aiguilles claires côté lumière et sombres côté ombre, boules ombrées.
+
 ## Décorations de fête raccord avec le château (décembre 2026)
 
 Les éléments des fêtes reprennent la facture peinte du décor :
