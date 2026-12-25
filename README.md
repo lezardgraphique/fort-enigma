@@ -1236,3 +1236,9 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Coffre de fin** (couches `fort-coffre-style` / `fort-coffre`, qui remplacent `chestSvg`) : coffre en bois cerclé d'or. Gagné : couvercle levé, doublons et gemmes, rayons et étincelles. Perdu : couvercle bombé fermé, terni, gros cadenas de fer. Animations coupées si le joueur limite les mouvements.
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
+
+## Animations de fête dans le ciel (décembre 2026)
+
+- Couches `fort-fetes-anim-style` / `fort-fetes-anim` (`#fa-ciel`, z-index 1, derrière la carte), selon `FortFetes.fete` : traîneau et rennes (Noël), feux d'artifice dorés (Nouvel An) ou bleu-blanc-rouge (14 Juillet), sorcière sur son balai (Halloween), cloches volantes (Pâques), colombes et cœur (Saint-Valentin), papillons (1er mai), lampions qui s'envolent (Fête de la musique). Les saisons n'en ont pas.
+- Écrans de menu seulement (accueil, règles, histoire, légendes, titres, préparation des parties) ; masquée pendant les épreuves. Animations CSS en `transform` / `opacity` uniquement ; coupées si l'utilisateur limite les mouvements et en mode `ios-allege`.
+- Essai : `?fete=<clé>` force une fête ; `outils-tests/fetes-anim.js` capture les huit.
