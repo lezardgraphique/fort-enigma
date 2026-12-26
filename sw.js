@@ -4,7 +4,7 @@
    - Icônes et manifeste : cache d'abord, rafraîchis en arrière-plan.
    - Météo, géolocalisation et chat du Gardien : jamais mis en cache, le jeu
      a déjà ses solutions de repli hors connexion. */
-const VERSION = 'fort-enigma-v106';
+const VERSION = 'fort-enigma-v107';
 const NOYAU = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-masquable-512.png', './favicon.ico', './favicon-32.png', './embleme-fort-enigma.png', './logo-fort-enigma-chargement.webp'];
 // Décors haute définition : gardés dans un cache à part, « fort-enigma-images »,
 // qui survit aux mises à jour du jeu. Avant, chaque nouvelle version
@@ -15,7 +15,7 @@ const NOYAU = ['./', './index.html', './manifest.webmanifest', './icone-192.png'
 //     mis en cache au fil de la partie, à la première visite de chaque univers) ;
 //   - un décor déjà en cache est servi tout de suite et revérifié en arrière-plan
 //     (requête conditionnelle : quelques octets s'il n'a pas changé).
-const DECORS = ['./decors/accueil_jour_L.webp', './decors/accueil_jour_P.webp', './decors/accueil_nuit_L.webp', './decors/accueil_nuit_P.webp', './decors/accueil_soir_L.webp', './decors/accueil_soir_P.webp', './decors/desert_L.webp', './decors/desert_P.webp', './decors/foraine_L.webp', './decors/foraine_P.webp', './decors/fort_L.webp', './decors/fort_P.webp', './decors/intro_L.webp', './decors/intro_P.webp', './decors/jungle_L.webp', './decors/jungle_P.webp', './decors/manoir_L.webp', './decors/manoir_P.webp', './decors/neon_L.webp', './decors/neon_P.webp', './decors/nocturne_L.webp', './decors/nocturne_P.webp', './decors/nordique_L.webp', './decors/nordique_P.webp', './decors/pirate_L.webp', './decors/pirate_P.webp', './decors/steampunk_L.webp', './decors/steampunk_P.webp', './decors/tresor_L.webp', './decors/tresor_P.webp'];
+const DECORS = ['./decors/carrousel-chevaux.webp', './decors/accueil_jour_L.webp', './decors/accueil_jour_P.webp', './decors/accueil_nuit_L.webp', './decors/accueil_nuit_P.webp', './decors/accueil_soir_L.webp', './decors/accueil_soir_P.webp', './decors/desert_L.webp', './decors/desert_P.webp', './decors/foraine_L.webp', './decors/foraine_P.webp', './decors/fort_L.webp', './decors/fort_P.webp', './decors/intro_L.webp', './decors/intro_P.webp', './decors/jungle_L.webp', './decors/jungle_P.webp', './decors/manoir_L.webp', './decors/manoir_P.webp', './decors/neon_L.webp', './decors/neon_P.webp', './decors/nocturne_L.webp', './decors/nocturne_P.webp', './decors/nordique_L.webp', './decors/nordique_P.webp', './decors/pirate_L.webp', './decors/pirate_P.webp', './decors/steampunk_L.webp', './decors/steampunk_P.webp', './decors/tresor_L.webp', './decors/tresor_P.webp'];
 const IMAGES = 'fort-enigma-images';
 const ACCUEIL = DECORS.filter((u) => u.indexOf('/accueil_') >= 0);
 

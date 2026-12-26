@@ -1237,6 +1237,13 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
 
+## Chevaux du carrousel en 3D (décembre 2026)
+
+- Chaque cheval est rendu en 3D (champ de distance, `outils/rendu-cheval/cheval.c`, colorisé par `couleur.py`) sous 36 angles, en trois robes, sur une planche unique `decors/carrousel-chevaux.webp` (≈ 170 Ko, mise en cache par le service worker).
+- L'image affichée suit exactement l'angle de vue du tour (`steps(36)` en temps linéaire) : profil devant et derrière, face à gauche, croupe à droite, sans fondu ni retournement.
+- L'assombrissement à l'arrière est la même image passée au noir, en fondu ; le recalage des manèges couvre aussi ces animations.
+- Pour régénérer : `gcc -O3 -march=native -ffast-math -fopenmp cheval.c -o cheval -lm && ./cheval 192 344 36 && python3 couleur.py`.
+
 ## Manèges fluides et toujours calés (décembre 2026)
 
 - Carrousel : chaque cheval est une pile de calques qui ne font chacun qu'un mouvement sinusoïdal composité (gauche-droite, avant-arrière avec taille et ombre, pivot du corps) ; un seul exemplaire par cheval, passage devant/derrière le mât sur les côtés (z-index), plus de fondu entre deux copies ni de retournement brusque.
