@@ -1237,6 +1237,11 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
 
+## Chapeau du Gardien bien en place (v112, décembre 2026)
+
+- Le chapeau de fête était ajouté au dernier calque du personnage. Chez le Gardien, c'est la lanterne : le chapeau se balançait avec elle. Il a maintenant son propre calque immobile (`deguiser()`), pour toutes les fêtes.
+- Le bonnet de Noël est descendu et un peu élargi pour coiffer la capuche, juste au-dessus du visage.
+
 ## Une seule place pour les manèges (v111, décembre 2026)
 
 - **Cause des sauts** : la disposition était calculée une première fois à l'ouverture, puis refaite une fois les lampadaires détectés dans l'image de fond. Sur PC, le sapin passait ainsi de gauche à droite. Elle changeait aussi entre le jour, le soir et la nuit, dont les étals sont peints à des endroits différents.
