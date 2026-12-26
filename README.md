@@ -17,14 +17,14 @@ qui rejoignent aussitôt le jeu.
 
 `relief-3d.css` habille l'interface (panneaux, titres, boutons) et fait tenir les cartes de l'accueil dans le cadre. Les décors HD sont étalonnés une fois pour toutes par `outils/etalonner.py` : rien n'est recalculé par la carte graphique du joueur.
 
-Le décor de fond est rendu par `decor-moteur.js` (PixiJS v8), construit depuis `outils/moteur-decor/decor.mjs` (`cd outils/moteur-decor && npm install && npm run build`). Il redessine le décor HD de FortFond en une seule passe WebGL : caméra 2,5D grâce aux cartes `decors/profondeur/`, lanternes qui vacillent grâce aux cartes `decors/lumieres/`, brume et lucioles. Les objets HTML du décor (grande roue, sapin, étals, doublons) suivent la profondeur de leur emplacement et restent cliquables. La qualité suit le palier de FortEngine et la fluidité mesurée : 60 images/s et ombres sur les machines puissantes, 30 images/s ailleurs, décor CSS d'origine en mode économe ou si l'appareil n'arrive plus à suivre. Le moteur n'est téléchargé qu'après l'affichage du jeu.
+Le décor de fond est rendu par `decor-moteur.js` (PixiJS v8), construit depuis `outils/moteur-decor/decor.mjs` (`cd outils/moteur-decor && npm install && npm run build`). Il redessine le décor HD de FortFond en une seule passe WebGL : lanternes qui vacillent grâce aux cartes `decors/lumieres/`, brume et lucioles. Le décor est fixe depuis la v110 (ni caméra ni parallaxe) : les objets HTML posés dessus restent en place et cliquables. La qualité suit le palier de FortEngine et la fluidité mesurée : 30 images/s au plus pour le décor peint ; dans la salle 3D, 60 images/s et ombres sur les machines puissantes, décor CSS d'origine en mode économe ou si l'appareil n'arrive plus à suivre. Le moteur n'est téléchargé qu'après l'affichage du jeu.
 
 **Carte graphique de l'appareil (v96).** Au lancement, une sonde WebGL jetable (une fois par session) regarde si le rendu passe par un vrai GPU (`failIfMajorPerformanceCaveat`), lequel (`WEBGL_debug_renderer_info` quand le navigateur le donne) et la taille de texture maximale :
 - rendu logiciel (SwiftShader, llvmpipe, « Basic Render Driver »…) ou textures de moins de 2048 px : le moteur ne démarre pas, décor CSS d'origine, aucun calcul sur le processeur ;
 - GPU d'entrée de gamme connu (Mali-4xx/T6xx/T7xx, Adreno 3xx-6xx anciens, PowerVR, Intel HD anciens…) : niveau économe d'office (30 images/s, définition ×0,75, sans brume ni lucioles ni 3D) ;
 - GPU puissant sur PC (RTX, GTX récentes, Radeon RX, Apple M) : niveau haut (60 images/s) même quand le jeu est en palier équilibré ; sur téléphone on reste au palier du jeu pour ménager la batterie.
 - Le niveau appris par la mesure de fluidité est retenu pour ce GPU (`localStorage`, clé `decor-niveau:<GPU>`) : un appareil qui a saccadé une fois repart directement au bon niveau.
-- Économies par image : le cadrage n'est relu qu'au redimensionnement (`ResizeObserver`) ou toutes les secondes, la position de base des objets HTML n'est lue qu'une fois par élément, et leur style n'est réécrit que s'ils bougent d'au moins 0,1 px.
+- Économies par image : le cadrage n'est relu qu'au redimensionnement (`ResizeObserver`) ou toutes les secondes ; le moteur ne touche plus au style des objets HTML.
 - Garde-fous : une erreur de rendu (shader refusé par un pilote, contexte abîmé) arrête le moteur net et rend le décor CSS, au lieu de répéter l'erreur à chaque image ; une erreur dans la salle 3D la coupe et repasse au décor 2,5D. PixiJS est figé en 8.23.0 pour que la construction soit reproductible.
 - Essai : `outils-tests/gpu-decor.js` (rendu logiciel → moteur coupé ; GPU simulés modeste / courant / puissant → niveaux 2 / 1 / 0).
 
@@ -627,7 +627,7 @@ La première salle s'ouvre de la même façon à la fin de l'introduction. Les a
   - **?** pour l'aide, aussi accessible dans le menu ☰.
 - Survols dorés et focus clavier visible.
 - Grands écrans (à partir de 1500×860) : la carte grandit avec l'écran (zoom jusqu'à ×1,5). Les écrans de lecture (règles, histoire, légendes…) s'élargissent.
-- Le décor suit légèrement la souris. Cet effet est désactivé si « réduire les animations » est actif ou avec `?relief=0`.
+- Le décor est fixe : il ne suit plus la souris (v110).
 - Désactivation de tout ce confort PC : `?pc=0`.
 
 ## Ambiance des fêtes
@@ -852,7 +852,7 @@ Couche `fort-panneaux` (écran d'accueil), réglée par le créateur dans `pubs/
   7. le Panda sous son auvent ;
   8. les étals, les marchands et les passants.
 - **Placement des manèges** : ils ne se chevauchent jamais. Le chapiteau se met face à une allée, loin de la roue, en laissant de la place au carrousel. Le carrousel prend la place libre la moins cachée par un panneau, quitte à rapetisser un peu (il paraît alors plus loin). S'il n'y a vraiment pas de place, il n'y a pas de carrousel. Un panneau évite d'abord les manèges, puis le chapiteau. Les fanions vont de mât en mât, de gauche à droite.
-- **Immobile par rapport aux étals** : le fond zoome lentement et suit la souris. Le décor est donc calculé dans le repère propre du marché, et le cadrage est figé tant que la fenêtre ne change pas. Manèges, panneaux et découpes restent collés aux étals au lieu d'être recalculés en continu.
+- **Immobile par rapport aux étals** : le fond est fixe (v110 : plus de zoom lent ni de suivi de la souris). Le décor est calculé dans le repère propre du marché, et le cadrage est figé tant que la fenêtre ne change pas. Manèges, panneaux et découpes restent collés aux étals au lieu d'être recalculés en continu.
 - Animations : transform et opacity seulement. Le mouvement réduit est respecté. Options : `?panneaux=0` pour désactiver, `?foraine=1` pour forcer la fête.
 
 ## L'effraction du soir et la Foire secrète
@@ -1236,6 +1236,12 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Coffre de fin** (couches `fort-coffre-style` / `fort-coffre`, qui remplacent `chestSvg`) : coffre en bois cerclé d'or. Gagné : couvercle levé, doublons et gemmes, rayons et étincelles. Perdu : couvercle bombé fermé, terni, gros cadenas de fer. Animations coupées si le joueur limite les mouvements.
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
+
+## Décor fixe et GPU allégé (v110, décembre 2026)
+
+- **Cause des glissements** : le fond zoomait en continu (`ff-travelling`) et la caméra 2,5D déplaçait l'image, puis chaque objet selon sa profondeur. Sur PC, il suivait aussi la souris. Sur PC, la grande roue se décalait de 28 px, le panneau de 20 px et le sapin de 17 px. Zoom, caméra et décalages sont retirés ; les cartes `decors/profondeur/` ne sont plus chargées par le jeu.
+- **Moins de travail pour le GPU** : shader du décor à 2 lectures de texture par pixel au lieu de 4, décor peint à 30 images/s au plus, calques des chevaux du carrousel 6 fois moins hauts (une seule ligne de la planche par calque : 57 → 9 Mo au plus, et 148 → 92 Mo pour toute la page d'accueil sur PC), plus de variables d'inclinaison réécrites sur toute la page à chaque mouvement de souris.
+- La salle 3D de la crypte garde sa caméra mobile.
 
 ## Panneau Instagram : tirage photo et lecture du post (décembre 2026)
 

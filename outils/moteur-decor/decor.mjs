@@ -4,12 +4,11 @@
  * sur .ff-couche est redessiné par PixiJS, dans une toile glissée DANS la couche
  * visible, sous ses enfants HTML (grande roue, sapin, étals…), qui restent
  * cliquables. Au-dessus du décor :
- *   - caméra 2,5D : un seul maillage avec un shader qui lit la carte de
- *     profondeur (decors/profondeur/) — une seule passe, pas de filtre
+ *   - décor FIXE (v110) : ni caméra, ni parallaxe. Manèges, sapin, panneau et
+ *     étals sont posés sur l'image peinte ; si elle bouge, ils glissent
  *   - lumières qui vacillent : carte des lumières (decors/lumieres/), ajoutée
  *     dans le même shader
  *   - deux nappes de brume et des particules (lucioles, poussières) en sprites
- *   - les objets HTML de la couche suivent la profondeur de leur emplacement ;
  *   - la crypte (et la prison, le tombeau) est rendue en vraie 3D par
  *     salle-3d.js (Three.js), chargé seulement quand on y entre.
  * Rien n'est redessiné quand rien ne bouge ; 30 images/s au plus.
@@ -104,8 +103,7 @@ function texBrume() {
 let app = null, scene, decor, shader, noir, brumes = [], particules;
 let couche = null, actuel = '', demande = '', pret = false, enMarche = false, perdu = false;
 let cam = { x: 0, y: 0 }, cible = { x: 0, y: 0 }, dernierMouvement = 0, t0 = 0, image = 0;
-let profPixels = null, profL = 0, profH = 0;     // carte de profondeur lue sur le CPU (objets HTML)
-let objets = [], texturesActuelles = [], aLumieres = false, imgL = 1, imgH = 1;
+let texturesActuelles = [], aLumieres = false, imgL = 1, imgH = 1;
 let mode3d = false;                               // la crypte est rendue en vraie 3D (salle-3d.js)
 const SALLES_3D = /^crypte_/;                     // décors remplacés par une salle 3D
 function salle3dPermise() { return !W.__decorSans3D && Q.salle3d; }
@@ -121,14 +119,15 @@ function chargerSalle3D() {
 function quitter3D() {
   if (mode3d && W.Salle3D) W.Salle3D.demonter();
   mode3d = false;
-}                                  // enfants HTML de la couche à caler
-const AMPL = souris ? 0.016 : 0.011;              // amplitude en fraction de la largeur
+}
 
 /* ---------- qualité adaptée à la carte graphique ----------
  * Le niveau suit le palier du moteur du jeu (FortEngine, attribut
  * data-fx-tier : 0 plein, 1 équilibré, 2 économe, 3 minimal) et la mesure
  * propre au décor : s'il manque des images, on descend d'un niveau ; si tout
  * est fluide longtemps, on tente de remonter (deux fois au plus par session).
+ * (décor peint : 30 images/s au plus, il ne porte que lueurs, brume et lucioles ;
+ * les 60 images/s sont réservées à la salle 3D, où la caméra bouge)
  *   0 haute     : 60 images/s, définition jusqu'à ×1,5, ombres dans la salle 3D
  *   1 équilibrée: 30 images/s, définition ×1,25 (PC) ou ×1 (mobile), 60 % des lucioles
  *   2 économe   : 30 images/s, définition ×0,75, sans lucioles ni brume, sans 3D
@@ -164,7 +163,6 @@ function appliquerNiveau() {
   // la salle 3D se recrée si elle n'est plus permise ou si les ombres changent
   if (mode3d && (!Q.salle3d || avant.ombres !== Q.ombres)) { quitter3D(); actuel = ''; demande = ''; pret = false; }
 }
-const FOCALE = 0.6;                               // plan immobile : la place du marché
 
 const VERTEX = `
 in vec2 aPosition;
@@ -178,22 +176,14 @@ void main() {
   gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
   vUV = aUV;
 }`;
-/* Parallaxe par carte de profondeur, affinée en deux passes, + lumières. */
+/* Décor peint + lumières qui vacillent. Deux lectures de texture par pixel. */
 const FRAGMENT = `
 in vec2 vUV;
 uniform sampler2D uTexture;
-uniform sampler2D uProf;
 uniform sampler2D uLum;
-uniform vec2 uCam;
-uniform float uFocale;
 uniform float uLumi;
 void main() {
-  float d = texture2D(uProf, vUV).r;
-  vec2 q = vUV + uCam * (d - uFocale);
-  d = texture2D(uProf, q).r;
-  q = clamp(vUV + uCam * (d - uFocale), 0.001, 0.999);
-  vec3 c = texture2D(uTexture, q).rgb + texture2D(uLum, q).rgb * uLumi;
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(texture2D(uTexture, vUV).rgb + texture2D(uLum, vUV).rgb * uLumi, 1.0);
 }`;
 
 async function creer() {
@@ -220,10 +210,8 @@ async function creer() {
   shader = Shader.from({
     gl: { vertex: VERTEX, fragment: FRAGMENT },
     resources: {
-      uTexture: Texture.WHITE.source, uProf: Texture.WHITE.source, uLum: noir.source,
+      uTexture: Texture.WHITE.source, uLum: noir.source,
       decorUniformes: {
-        uCam: { value: new Float32Array([0, 0]), type: 'vec2<f32>' },
-        uFocale: { value: FOCALE, type: 'f32' },
         uLumi: { value: 0, type: 'f32' },
       },
     },
@@ -259,7 +247,6 @@ function masquer() {
   if (app) app.canvas.style.opacity = '0';
   H.classList.remove('decor-actif');
   pret = false; actuel = ''; demande = '';
-  restaurer();
 }
 
 function coucheVisible() {
@@ -267,17 +254,6 @@ function coucheVisible() {
   if (!c) return null;
   const m = MOTIF.exec(getComputedStyle(c).backgroundImage || '');
   return m ? { el: c, nom: m[1] } : null;
-}
-
-/* Garde une copie CPU de la carte de profondeur : elle sert à caler les
-   objets HTML de la couche sur la profondeur de leur emplacement. */
-function preparerProfondeur(img) {
-  const c = D.createElement('canvas'); c.width = profL = img.naturalWidth; c.height = profH = img.naturalHeight;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-  const id = g.getImageData(0, 0, c.width, c.height), px = id.data;
-  profPixels = new Uint8Array(c.width * c.height);
-  for (let i = 0, j = 0; i < px.length; i += 4, j++) profPixels[j] = px[i];
-  return Texture.from(c);
 }
 
 function charger(src) {
@@ -292,34 +268,31 @@ async function basculer(info) {
       const salle = await chargerSalle3D();
       await new Promise((r) => setTimeout(r, 350));
       if (demande !== info.nom || perdu) return;
-      restaurer();
       salle.monter(info.el, { souris, ombres: Q.ombres && souris, ratio: Q.res });
       mode3d = true; actuel = info.nom; pret = true; couche = info.el;
       H.classList.add('decor-actif');
       return;
-    } catch (e) { mode3d = false; /* repli : décor peint en 2,5D ci-dessous */ }
+    } catch (e) { mode3d = false; /* repli : décor peint ci-dessous */ }
   }
   quitter3D();
   try {
-    const [img, prof, lum] = await Promise.all([
+    const [img, lum] = await Promise.all([
       charger('decors/' + info.nom + '.webp'),
-      charger('decors/profondeur/' + info.nom + '.webp'),
       charger('decors/lumieres/' + info.nom + '.webp').catch(() => null),
     ]);
     await new Promise((r) => setTimeout(r, 350));
     if (demande !== info.nom || perdu) return;
     texturesActuelles.forEach((t) => t.destroy(true));
-    const ti = Texture.from(img), tp = preparerProfondeur(prof), tl = lum ? Texture.from(lum) : null;
-    texturesActuelles = [ti, tp].concat(tl ? [tl] : []);
+    const ti = Texture.from(img), tl = lum ? Texture.from(lum) : null;
+    texturesActuelles = [ti].concat(tl ? [tl] : []);
     shader.resources.uTexture = ti.source;
-    shader.resources.uProf = tp.source;
     shader.resources.uLum = (tl || noir).source;
     aLumieres = !!tl; imgL = ti.width; imgH = ti.height;
     const nuit = nuitOuSoir(info.nom);
     particules.visible = true;
     particules.particleChildren.forEach((p) => { p.tint = nuit ? 0xffd27a : 0xfff4e0; });
     actuel = info.nom; pret = true; couche = info.el;
-    placer(); cadrer(true); recenserObjets();
+    placer(); cadrer(true);
     H.classList.add('decor-actif');
     app.canvas.style.opacity = '1';
   } catch (e) {
@@ -360,48 +333,8 @@ function cadrer(force) {
   return true;
 }
 
-/* ---------- objets HTML de la couche : ils suivent la profondeur ---------- */
-const bases = new WeakMap();                        // élément → { inline, bx, by }
-function restaurer() {
-  objets.forEach((o) => { o.el.style.translate = o.inline; });
-  objets = [];
-}
-function recenserObjets() {
-  restaurer();
-  // Écran tactile : le décalage serait de 1 à 2 px, invisible, mais il ferait redessiner
-  // 30 fois par seconde de grands calques HTML et saturerait la mémoire graphique (v97).
-  if (!souris) return;
-  if (!couche || !profPixels) return;
-  const r0 = couche.getBoundingClientRect();
-  const liste = new Set([
-    ...couche.querySelectorAll(':scope > *:not(canvas), .pp-port > *'),
-    ...D.querySelectorAll('#fs-deco > *, #dpc-objets > *'),
-  ]);
-  for (const el of liste) {
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height || r.width > r0.width * 0.6) continue;   // les calques plein cadre restent fixes
-    const u = (r.left + r.width / 2 - r0.left - cadre.ox) / cadre.dw;
-    const v = (r.top + r.height * 0.85 - r0.top - cadre.oy) / cadre.dh; // pied de l'objet
-    if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-    const d = profPixels[Math.floor(v * (profH - 1)) * profL + Math.floor(u * (profL - 1))] / 255;
-    // le jeu centre certains objets avec la propriété translate : on compose avec elle.
-    // Lecture faite une seule fois par élément (elle force un recalcul de style).
-    let b = bases.get(el);
-    const inline = el.style.translate;
-    if (!b || b.inline !== inline) {
-      el.style.translate = '';
-      const base = getComputedStyle(el).translate;
-      const [bx, by] = base && base !== 'none' ? (base.split(' ').concat('0px')).slice(0, 2) : ['0px', '0px'];
-      el.style.translate = inline;
-      b = { inline, bx: inline ? inline.split(' ')[0] : bx, by: inline ? (inline.split(' ')[1] || '0px') : by };
-      bases.set(el, b);
-    }
-    objets.push({ el, k: d - FOCALE, inline: b.inline, bx: b.bx, by: b.by, vu: '' });
-  }
-}
-
 /* ---------- boucle ---------- */
-let mesureN = 0, mesureDebut = 0, pretDepuis = 0, dernierObjets = 0, fenetresFluides = 0, dernierRendu = 0;
+let mesureN = 0, mesureDebut = 0, pretDepuis = 0, fenetresFluides = 0, dernierRendu = 0;
 function surveiller(t) {
   if (W.__decorSansGardeFou) return;   // essais automatisés uniquement
   if (!pret) { mesureDebut = 0; pretDepuis = 0; return; }
@@ -433,42 +366,30 @@ function etape(t) {
   requestAnimationFrame(boucle);
   appliquerNiveau();
   if (!pret && demande) return;                        // un décor se charge : on attend
-  if (t - dernierRendu < 1000 / Q.ips - 3) return;  // 60 ou 30 images/s selon le niveau
+  if (t - dernierRendu < 1000 / (mode3d ? Q.ips : 30) - 3) return;   // 60 images/s : salle 3D seulement
   dernierRendu = t;
   const info = coucheVisible();
   if (!info) { if (pret) masquer(); return; }
   if (info.nom !== actuel && info.nom !== demande) { basculer(info); return; }
   if (!pret) return;
   const s3 = (t - t0) / 1000;
-  if (!souris || t - dernierMouvement > 4000) {
-    cible.x = Math.sin(s3 * 0.21) * 0.75;
-    cible.y = Math.cos(s3 * 0.13) * 0.45;
-  }
-  if (mode3d) {
+  if (mode3d) {                                       // seule la salle 3D a une caméra mobile
+    if (!souris || t - dernierMouvement > 4000) {
+      cible.x = Math.sin(s3 * 0.21) * 0.75;
+      cible.y = Math.cos(s3 * 0.13) * 0.45;
+    }
     cam.x += (cible.x - cam.x) * 0.05; cam.y += (cible.y - cam.y) * 0.05;
     if (info.el !== couche) { couche = info.el; W.Salle3D.monter(couche, { souris, ombres: Q.ombres && souris, ratio: Q.res }); }
     try { W.Salle3D.rendre(t, cam.x, cam.y); }
     catch (e) { quitter3D(); Q = Object.assign({}, Q, { salle3d: false }); W.__decorSans3D = true; actuel = ''; demande = ''; pret = false; }
     return;
   }
-  if (info.el !== couche) { couche = info.el; placer(); cadrer(true); recenserObjets(); }
+  if (info.el !== couche) { couche = info.el; placer(); cadrer(true); }
   placer();
-  if (cadrer(false) || t - dernierObjets > 5000) { recenserObjets(); dernierObjets = t; }
+  cadrer(false);
 
   const s = s3;
-  cam.x += (cible.x - cam.x) * 0.05;
-  cam.y += (cible.y - cam.y) * 0.05;
-
-  // caméra 2,5D : un point de profondeur d se déplace de -uCam × (d - focale)
   const u = shader.resources.decorUniformes.uniforms;
-  const cx = cam.x * AMPL, cy = cam.y * AMPL * 0.6;
-  u.uCam[0] = cx; u.uCam[1] = cy;
-  for (const o of objets) {
-    const dx = (-cx * o.k * cadre.dw).toFixed(1), dy = (-cy * o.k * cadre.dh).toFixed(1), v = dx + ',' + dy;
-    if (v === o.vu) continue;                          // déplacement inférieur à 0,1 px : on ne touche pas au style
-    o.vu = v;
-    o.el.style.translate = 'calc(' + o.bx + ' + ' + dx + 'px) calc(' + o.by + ' + ' + dy + 'px)';
-  }
 
   // lumières qui vacillent (lanternes, fenêtres)
   u.uLumi = aLumieres ? 0.35 + Math.sin(s * 7.3) * 0.07 + Math.sin(s * 13.1) * 0.05 : 0;
@@ -476,7 +397,7 @@ function etape(t) {
   // brume : glisse lentement, plus présente le soir et la nuit
   const nuit = nuitOuSoir(actuel);
   brumes.forEach((b, i) => {
-    b.x = cadre.cw * (0.5 + Math.sin(s * (0.025 + i * 0.012) + i * 2) * 0.12) - cam.x * AMPL * cadre.dw * 0.6;
+    b.x = cadre.cw * (0.5 + Math.sin(s * (0.025 + i * 0.012) + i * 2) * 0.12);
     b.alpha = (nuit ? 0.55 : 0.35) * (0.8 + Math.sin(s * 0.2 + i) * 0.2);
   });
 
@@ -521,7 +442,7 @@ async function lancer() {
   demarrer();
 }
 
-W.__decorEtat = () => ({ gpu: GPU, niveau, tierJeu: tierJeu(), niveauMesure, mode3d, moteur: !!app, renderer: app && app.renderer.name, pret, actuel, enMarche, perdu, econome: econome(), objets: objets.length });
+W.__decorEtat = () => ({ gpu: GPU, niveau, tierJeu: tierJeu(), niveauMesure, mode3d, moteur: !!app, renderer: app && app.renderer.name, pret, actuel, enMarche, perdu, econome: econome() });
 
 let essais = 0;
 (function attendre() {
