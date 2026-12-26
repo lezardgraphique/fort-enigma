@@ -1237,6 +1237,13 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
 
+## Marché fluide, cavaliers et accueil lisible (décembre 2026)
+
+- **Sans redessin** : chevaux du carrousel en bande d'images translatée (`steps(36)` sur `transform`), tri devant/derrière le mât par `translateZ` dans un contexte `preserve-3d` (plus de `z-index` animé), ampoules des chenillards en calques HTML (les cercles SVG du chapiteau sont convertis à l'affichage), passants, vendeurs, éclat des doublons et parties animées des personnages (`FortPersos.couches`) découpés en calques SVG empilés. Mesure au repos sur PC : 178 → 48 redessins/s, 11 → 1 recalcul de mise en page/s.
+- Le bandeau des toasts et la pastille du menu ne réécrivent plus le DOM quand rien ne change (42 → 31 écritures/s).
+- **Cavaliers** : trois personnages rendus en 3D avec les chevaux (lignes 4 à 6 de `decors/carrousel-chevaux.webp`) ; de temps à autre l'un monte pour quelques tours (deux au plus), l'échange se fait à l'arrière du manège, en fondu.
+- **Accueil** : emblème, sous-titre, bandeau de fête, bouton principal, « Autres façons de jouer » et médaillons agrandis (`fort-accueil-lisible`).
+
 ## Chevaux du carrousel en 3D (décembre 2026)
 
 - Chaque cheval est rendu en 3D (champ de distance, `outils/rendu-cheval/cheval.c`, colorisé par `couleur.py`) sous 36 angles, en trois robes, sur une planche unique `decors/carrousel-chevaux.webp` (≈ 170 Ko, mise en cache par le service worker).

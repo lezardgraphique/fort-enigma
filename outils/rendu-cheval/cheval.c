@@ -19,7 +19,8 @@ static float ell(v3 p, v3 c, v3 r) { v3 q = sub(p, c); v3 a = V(q.x / r.x, q.y /
 static float cone(v3 p, v3 a, v3 b, float ra, float rb) { v3 pa = sub(p, a), ba = sub(b, a); float h = clampf(dot(pa, ba) / dot(ba, ba), 0, 1); return len(sub(pa, mul(ba, h))) - (ra + (rb - ra) * h); }
 static float coneT(v3 p, v3 a, v3 b, float *t) { v3 pa = sub(p, a), ba = sub(b, a); *t = clampf(dot(pa, ba) / dot(ba, ba), 0, 1); return 0; }
 
-enum { M_ROBE = 1, M_CRIN, M_SABOT, M_TAPIS, M_GALON, M_CUIR, M_LAITON, M_OEIL, M_BRIDE, M_NEZ };
+enum { M_ROBE = 1, M_CRIN, M_SABOT, M_TAPIS, M_GALON, M_CUIR, M_LAITON, M_OEIL, M_BRIDE, M_NEZ, M_PEAU, M_MANTEAU, M_PANT, M_BONNET, M_POMPON, M_CHEVEUX, M_BOTTE };
+static int CAV = 0; // 0 sans cavalier, 1 enfant (bonnet à pompon), 2 femme (cheveux), 3 homme (casquette)
 static float jambe(v3 p, v3 a, v3 b, v3 c, v3 d, float r0, float r1, float r2) {
   float s = cone(p, a, b, r0, r1); s = smin(s, cone(p, b, c, r1 * .92f, r2), .04f); s = smin(s, cone(p, c, d, r2, r2 * .95f), .02f); return s;
 }
@@ -89,6 +90,55 @@ static float scene(v3 p, int *mat) {
     float r = len(sub(sub(p, a), mul(ba, clampf(h, 0, 1))));
     if (fabsf(h - .62f) < .045f && r < .085f) { d = r - .075f; if (d < m + .006f) { m = fminf(m, d); mt = M_BRIDE; } }
   }
+  // cavalier assis derrière le mât, mains sur le mât, jambes de part et d'autre du cheval
+  if (CAV) {
+    float s = CAV == 1 ? .98f : 1.16f, d2;
+    v3 o = V(-.1f, .30f, 0);
+    #define P(x, y, z) add(o, V((x) * s, (y) * s, (z) * s))
+    // bassin et jambes (pantalon), bottes
+    d2 = ell(p, P(0, .04f, 0), V(.095f * s, .07f * s, .12f * s));
+    for (i = -1; i <= 1; i += 2) {
+      v3 hanche = P(.01f, .02f, .09f * i), genou = add(P(.13f, -.05f, 0), V(0, 0, .25f * i)), pied = add(P(.12f, -.27f, 0), V(0, 0, .26f * i));
+      d2 = smin(d2, cone(p, hanche, genou, .055f * s, .045f * s), .03f);
+      d2 = smin(d2, cone(p, genou, pied, .043f * s, .036f * s), .02f);
+    }
+    if (d2 < m) { m = d2; mt = M_PANT; }
+    for (i = -1; i <= 1; i += 2) { v3 pied = add(P(.12f, -.27f, 0), V(0, 0, .26f * i)); d2 = ell(p, add(pied, V(.035f * s, -.01f, 0)), V(.06f * s, .032f * s, .035f * s)); if (d2 < m) { m = d2; mt = M_BOTTE; } }
+    // buste (manteau), bras jusqu'au mât
+    d2 = cone(p, P(0, .06f, 0), P(.03f, .30f, 0), .10f * s, .088f * s);
+    d2 = smin(d2, ell(p, P(.03f, .27f, 0), V(.07f * s, .06f * s, .11f * s)), .04f);
+    for (i = -1; i <= 1; i += 2) {
+      v3 epaule = P(.03f, .27f, .095f * i), coude = P(.08f, .15f, .10f * i), main = V(.0f, o.y + .19f * s, .045f * i);
+      d2 = smin(d2, cone(p, epaule, coude, .037f * s, .032f * s), .02f);
+      d2 = smin(d2, cone(p, coude, main, .032f * s, .028f * s), .02f);
+    }
+    if (d2 < m) { m = d2; mt = M_MANTEAU; }
+    for (i = -1; i <= 1; i += 2) { d2 = len(sub(p, V(.0f, o.y + .19f * s, .045f * i))) - .03f * s; if (d2 < m) { m = d2; mt = M_PEAU; } }
+    // cou et tête
+    v3 tc = P(.05f, .43f, 0);
+    d2 = cone(p, P(.04f, .31f, 0), P(.05f, .38f, 0), .035f * s, .032f * s);
+    d2 = smin(d2, ell(p, tc, V(.068f * s, .075f * s, .065f * s)), .02f);
+    d2 = smin(d2, len(sub(p, add(tc, V(.065f * s, -.005f, 0)))) - .014f * s, .01f); // nez
+    if (d2 < m) { m = d2; mt = M_PEAU; }
+    if (CAV == 1) { // bonnet à pompon
+      d2 = fmaxf(ell(p, add(tc, V(-.004f, .012f * s, 0)), V(.074f * s, .07f * s, .072f * s)), -(p.y - (tc.y + .005f * s)));
+      if (d2 < m) { m = d2; mt = M_BONNET; }
+      d2 = len(sub(p, add(tc, V(-.01f, .085f * s, 0)))) - .028f * s; if (d2 < m) { m = d2; mt = M_POMPON; }
+      d2 = ell(p, P(.04f, .33f, 0), V(.05f * s, .03f * s, .085f * s)); if (d2 < m) { m = d2; mt = M_POMPON; } // écharpe
+    } else if (CAV == 2) { // cheveux longs
+      d2 = ell(p, add(tc, V(-.02f * s, .01f * s, 0)), V(.074f * s, .08f * s, .072f * s));
+      d2 = fmaxf(d2, -(dot(sub(p, tc), nrm(V(.9f, -.25f, 0))) - .02f * s));
+      d2 = smin(d2, cone(p, add(tc, V(-.05f * s, 0, 0)), add(tc, V(-.07f * s, -.13f * s, 0)), .05f * s, .04f * s), .02f);
+      if (d2 < m) { m = d2; mt = M_CHEVEUX; }
+    } else { // casquette plate
+      d2 = fmaxf(ell(p, add(tc, V(0, .02f * s, 0)), V(.078f * s, .06f * s, .074f * s)), -(p.y - (tc.y + .02f * s)));
+      d2 = fminf(d2, fmaxf(ell(p, add(tc, V(.06f * s, .028f * s, 0)), V(.05f * s, .012f * s, .06f * s)), -(p.x - tc.x)));
+      if (d2 < m) { m = d2; mt = M_BONNET; }
+    }
+    // yeux
+    for (i = -1; i <= 1; i += 2) { d2 = len(sub(p, add(tc, V(.055f * s, .012f * s, .028f * s * i)))) - .009f * s; if (d2 < m) { m = d2; mt = M_OEIL; } }
+    #undef P
+  }
   // mât de laiton
   d = sqrtf(p.x * p.x + p.z * p.z) - .046f;
   if (d < m) { m = d; mt = M_LAITON; }
@@ -96,7 +146,7 @@ static float scene(v3 p, int *mat) {
 }
 static float sc(v3 p) { int m; return scene(p, &m); }
 int main(int argc, char **argv) {
-  int W = atoi(argv[1]), H = atoi(argv[2]), N = atoi(argv[3]);
+  int W = atoi(argv[1]), H = atoi(argv[2]), N = atoi(argv[3]); CAV = argc > 4 ? atoi(argv[4]) : 0; const char *pre = argc > 5 ? argv[5] : "f";
   float PU = (float)W / 40.f;            // pixels par unité du jeu (cadre 40 × 72)
   float S = 18.f, PITCH = 7.f * M_PI / 180.f;
   pattes(JP);
@@ -134,7 +184,7 @@ int main(int argc, char **argv) {
       q[0] = mat; q[1] = (unsigned char)(dif * 255); q[2] = (unsigned char)(spe * 255); q[3] = (unsigned char)(ao * 255);
       q[4] = (unsigned char)(rim * 255); q[5] = (unsigned char)(clampf(pm * .5f + .5f, 0, 1) * 255); q[6] = (unsigned char)(clampf(tt / 5, 0, 1) * 255);
     }
-    char nom[64]; sprintf(nom, "f%02d.raw", f); FILE *F = fopen(nom, "wb"); fwrite(o, 1, (size_t)W * H * 7, F); fclose(F);
+    char nom[64]; sprintf(nom, "%s%02d.raw", pre, f); FILE *F = fopen(nom, "wb"); fwrite(o, 1, (size_t)W * H * 7, F); fclose(F);
   }
   return 0;
 }
