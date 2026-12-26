@@ -1237,6 +1237,12 @@ Couche `fort-decor-pc` — uniquement avec une souris, sur l'écran d'accueil (i
 - **Cohérence des icônes** (`selon`) : même emoji, sens différents selon le libellé. 📜 → rouleau (Règles), parchemin scellé (Contrat), livre de comptes (Registre) ; 🏆 → coffre sur « Coffre » / « Trésor » ; 🏰 → groupe sur « Journée entre amis ». Bilan du Gardien et ligne des doublons en icônes.
 - **Moins d'écritures** : le bouton Contrat et la ligne clés / doublons / faveur ne sont réécrits que si leur valeur change (le jeu comparait au texte affiché, que l'icône modifie) : ~43 écritures DOM/s au repos.
 
+## Panneau Instagram : tirage photo et lecture du post (décembre 2026)
+
+- L'affiche du dernier post devient un tirage : le post en carré à bord blanc à gauche ; à droite, sur papier crème, avatar, compte, début de la légende et date (plus de texte posé sur la photo). Sur petit panneau, la photo seule.
+- Un appui sur l'affiche ouvre le post en grand dans le Fort (`#pf-post-boite`) : photo, profil, date, légende complète et bouton « Voir le post sur Instagram ». Sans post récupéré, l'appui ouvre toujours le profil.
+- Le post n'est récupéré que si la variable d'environnement `INSTAGRAM_TOKEN` existe sur Netlify (jeton longue durée, permission `instagram_business_basic`) ; sinon `instagram-maj` journalise « INSTAGRAM_TOKEN manquant ».
+
 ## Marché fluide, cavaliers et accueil lisible (décembre 2026)
 
 - **Sans redessin** : chevaux du carrousel en bande d'images translatée (`steps(36)` sur `transform`), tri devant/derrière le mât par `translateZ` dans un contexte `preserve-3d` (plus de `z-index` animé), ampoules des chenillards en calques HTML (les cercles SVG du chapiteau sont convertis à l'affichage), passants, vendeurs, éclat des doublons et parties animées des personnages (`FortPersos.couches`) découpés en calques SVG empilés. Mesure au repos sur PC : 178 → 48 redessins/s, 11 → 1 recalcul de mise en page/s.
