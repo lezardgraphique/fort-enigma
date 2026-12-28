@@ -13,6 +13,11 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Couloir du Gardien peint sur l'introduction (décembre 2026)
+
+- L'écran d'introduction utilise désormais les décors peints `decors/intro_L.webp` (paysage) et `decors/intro_P.webp` (portrait, `fort-intro-portrait`) au lieu des deux anciennes images simplifiées intégrées à la page (≈ 130 Ko en moins).
+- Même traitement que le cadran de montre : saturation légèrement relevée, vignette ronde, haut voilé, liseré néon violet et or sur le pourtour (`fort-intro-et-univers`).
+
 ## Rendu des décors
 
 `relief-3d.css` habille l'interface (panneaux, titres, boutons) et fait tenir les cartes de l'accueil dans le cadre. Les décors HD sont étalonnés une fois pour toutes par `outils/etalonner.py` : rien n'est recalculé par la carte graphique du joueur.
