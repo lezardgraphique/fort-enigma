@@ -13,6 +13,16 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Bande-son du Fort (décembre 2026)
+
+Musique composée en direct par le navigateur (Web Audio, aucun fichier) — couche `fort-musique` :
+- **Le marché** (accueil, menus, jour) : valse d'orgue de Barbarie, basse et luth en « poum-tchac-tchac », ressac ; grelots à Noël.
+- **Le Fort la nuit** (soir, nuit, introduction) : cloche de bouée, houle, chœur lointain, harpe, cor du Fort.
+- **L'épreuve** (épreuves, duels, infiltration) : tambours, cuivres, cordes, tic-tac, en mi phrygien.
+- Motifs de deux mesures (A A' B A) renouvelés toutes les seize mesures ; fondus de 3 s entre ambiances ; démarrage au premier geste ; silence en arrière-plan.
+- Le bouton 🔊 coupe son et musique (l'ancien bourdon est remplacé) ; interrupteur « Musique » dans le menu (`localStorage` `fort-musique`).
+- `FortMusique.rendre([{theme, duree, noel}])` rend un aperçu hors ligne (OfflineAudioContext).
+
 ## Couloir du Gardien peint sur l'introduction (décembre 2026)
 
 - L'écran d'introduction utilise désormais les décors peints `decors/intro_L.webp` (paysage) et `decors/intro_P.webp` (portrait, `fort-intro-portrait`) au lieu des deux anciennes images simplifiées intégrées à la page (≈ 130 Ko en moins).
