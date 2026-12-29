@@ -13,6 +13,11 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Démarrage immédiat de la musique (décembre 2026)
+
+- La musique se prépare dès l'ouverture (et part seule si le navigateur l'autorise), puis se débloque au premier geste reconnu : `pointerdown`, `touchend`, `mouseup`, `click`, `keydown` (Safari n'accepte que le relâché ou le clic).
+- Montée en volume en 0,7 s ; `FortMusique.etat()` donne l'état du contexte audio et le volume.
+
 ## Bande-son lo-fi rock et décor économe (décembre 2026)
 
 - **Bande-son v3 (lo-fi rock)** — couche `fort-musique` : batterie chaloupée, guitare claire (arpèges et mélodie glissée), craquements de vinyle, bande qui pleure (ligne à retard modulée), son chaud et filtré ; guitares saturées, accords de puissance, batterie rock pour les épreuves ; cloche de bouée, houle et tic-tac gardés. Plus de piano électrique ni d'orgue en mélodie.
