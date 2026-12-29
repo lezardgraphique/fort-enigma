@@ -69,11 +69,30 @@ const mq = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : nul
 let tropLent = false;
 try { tropLent = sessionStorage.getItem('decor-off') === '1'; } catch (e) {}
 
+/* ---------- batterie ----------
+ * Sur batterie (pas en charge) et sous 20 % : le décor animé se met en veille, le décor peint
+ * reste affiché. Il revient dès que l'appareil est branché ou rechargé (v116). */
+let batterieFaible = false;
+try {
+  if (navigator.getBattery) navigator.getBattery().then((b) => {
+    const maj = () => { const avant = batterieFaible; batterieFaible = !b.charging && b.level <= 0.2; if (avant !== batterieFaible) { try { demarrer(); } catch (e) {} } };
+    maj(); b.addEventListener('levelchange', maj); b.addEventListener('chargingchange', maj);
+  }).catch(() => {});
+} catch (e) {}
+// écrans entièrement recouverts par leur propre illustration (l'introduction) : inutile de dessiner dessous
+function ecranCouvert() { const s = D.body && D.body.getAttribute('data-screen'); return s === 'intro'; }
+/* ---------- au repos ----------
+ * Sans geste du joueur depuis 45 s, le décor ralentit à 15 images/s (la brume et les lucioles
+ * bougent lentement : la différence ne se voit pas, la carte graphique se repose). */
+let dernierGeste = performance.now();
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach((ev) => W.addEventListener(ev, () => { dernierGeste = performance.now(); }, { passive: true, capture: true }));
+function auRepos(t) { return t - dernierGeste > 45000; }
+
 function econome() {
   // téléphone ou tablette à GPU modeste (PowerVR du Moto g56, petits Mali/Adreno…) : le décor peint
   // suffit ; la toile WebGL et ses textures prendraient la mémoire des calques de l'interface (v97)
   if (!souris && GPU.palier >= 2 && !W.__decorSansGardeFou) return true;
-  return tropLent || niveauVoulu() >= 3 || (GPU.palier >= 3 && !W.__decorSansGardeFou) || (mq && mq.matches) || /(^|\s)(ios-ancien|ios-allege|fp-calme)(\s|$)/.test(H.className);
+  return tropLent || batterieFaible || niveauVoulu() >= 3 || (GPU.palier >= 3 && !W.__decorSansGardeFou) || (mq && mq.matches) || /(^|\s)(ios-ancien|ios-allege|fp-calme)(\s|$)/.test(H.className);
 }
 function nuitOuSoir(nom) {
   return /nuit|soir|nocturne|crypte|pirate|manoir|neon|bibliotheque|laboratoire/.test(nom);
@@ -362,11 +381,12 @@ function boucle(t) {
 }
 function etape(t) {
   surveiller(t);
-  if (D.hidden || econome() || perdu) { enMarche = false; masquer(); return; }
+  if (D.hidden || econome() || perdu || ecranCouvert()) { enMarche = false; masquer(); return; }
   requestAnimationFrame(boucle);
   appliquerNiveau();
   if (!pret && demande) return;                        // un décor se charge : on attend
-  if (t - dernierRendu < 1000 / (mode3d ? Q.ips : 30) - 3) return;   // 60 images/s : salle 3D seulement
+  const ips = auRepos(t) ? 15 : (mode3d ? Q.ips : 30);
+  if (t - dernierRendu < 1000 / ips - 3) return;   // 60 images/s : salle 3D seulement ; 15 au repos
   dernierRendu = t;
   const info = coucheVisible();
   if (!info) { if (pret) masquer(); return; }
@@ -418,7 +438,7 @@ function etape(t) {
 }
 
 function demarrer() {
-  if (enMarche || perdu || econome() || !app) return;
+  if (enMarche || perdu || econome() || ecranCouvert() || !app) return;
   enMarche = true; t0 = performance.now();
   requestAnimationFrame(boucle);
 }
@@ -437,12 +457,13 @@ async function lancer() {
   }
   D.addEventListener('visibilitychange', demarrer);
   new MutationObserver(demarrer).observe(H, { attributes: true, attributeFilter: ['class', 'data-fx-tier'] });
+  if (D.body) new MutationObserver(demarrer).observe(D.body, { attributes: true, attributeFilter: ['data-screen'] });
   if (mq && mq.addEventListener) mq.addEventListener('change', demarrer);
   appliquerNiveau();
   demarrer();
 }
 
-W.__decorEtat = () => ({ gpu: GPU, niveau, tierJeu: tierJeu(), niveauMesure, mode3d, moteur: !!app, renderer: app && app.renderer.name, pret, actuel, enMarche, perdu, econome: econome() });
+W.__decorEtat = () => ({ batterieFaible, repos: auRepos(performance.now()), couvert: ecranCouvert(), gpu: GPU, niveau, tierJeu: tierJeu(), niveauMesure, mode3d, moteur: !!app, renderer: app && app.renderer.name, pret, actuel, enMarche, perdu, econome: econome() });
 
 let essais = 0;
 (function attendre() {

@@ -13,6 +13,15 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Bande-son lo-fi rock et décor économe (décembre 2026)
+
+- **Bande-son v3 (lo-fi rock)** — couche `fort-musique` : batterie chaloupée, guitare claire (arpèges et mélodie glissée), craquements de vinyle, bande qui pleure (ligne à retard modulée), son chaud et filtré ; guitares saturées, accords de puissance, batterie rock pour les épreuves ; cloche de bouée, houle et tic-tac gardés. Plus de piano électrique ni d'orgue en mélodie.
+- **Moteur du décor** (`outils/moteur-decor/decor.mjs` → `decor-moteur.js`) :
+  - en veille sur l'introduction (son illustration couvre tout l'écran) ;
+  - 15 images/s après 45 s sans geste (30 sinon, 60 en salle 3D) ;
+  - en veille sous 20 % de batterie hors charge (API Battery, Chrome/Android) ;
+  - `__decorEtat()` expose `batterieFaible`, `repos`, `couvert`.
+
 ## Bande-son du Fort (décembre 2026)
 
 Musique composée en direct par le navigateur (Web Audio, aucun fichier) — couche `fort-musique` :
