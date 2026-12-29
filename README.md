@@ -13,6 +13,12 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Pauses propres des animations (décembre 2026)
+
+- Le gouverneur de FortEngine ne fige plus une animation décorative en plein geste : ce qui se déplace (flocons, bulles, braises, particules) est escamoté pendant la pause (classe `fe-dort`), le reste revient à sa pose de départ ; une animation arrêtée alors qu'elle était cachée est remise au repos quand elle réapparaît.
+- `.tv-tension` (pulsation du temps qui presse) fait partie des éléments essentiels, jamais mis en pause.
+- Nouvel outil : `PROFIL=pc|ipad|iphone|android node outils/audit-animations.js [durée]` (serveur local sur le port 8766) — animations figées visibles, attendues mais absentes, NaN, tâches longues, erreurs JS, écran par écran.
+
 ## Démarrage immédiat de la musique (décembre 2026)
 
 - La musique se prépare dès l'ouverture (et part seule si le navigateur l'autorise), puis se débloque au premier geste reconnu : `pointerdown`, `touchend`, `mouseup`, `click`, `keydown` (Safari n'accepte que le relâché ou le clic).
