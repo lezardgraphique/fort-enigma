@@ -13,6 +13,13 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Panneau Instagram : deux types de jeton (décembre 2026)
+
+- `netlify/functions/instagram.mjs` accepte le jeton de la connexion Instagram (« IG… », 60 jours, prolongé chaque semaine via `graph.instagram.com`) et celui de la connexion unifiée Meta (« EAA… », utilisateur système sans expiration, via `graph.facebook.com/v21.0/<id du compte>` ; id par défaut celui de @thomas_lzg, remplaçable par `INSTAGRAM_USER_ID`).
+- Chaque passage écrit son issue dans les journaux (post enregistré, aucune image, image inaccessible, refus de Meta avec son code), sans jamais le jeton.
+- Un jeton changé dans Netlify remplace celui gardé dans Netlify Blobs.
+- Netlify bloque le déploiement si la valeur d'une variable secrète apparaît dans les fichiers : la valeur de `INSTAGRAM_TOKEN` doit être le jeton lui-même, jamais un texte présent dans le dépôt.
+
 ## Marché visible sur téléphone (décembre 2026)
 
 - `relief-3d.css` : suppression de la règle « téléphone à la verticale, accueil » qui masquait (visibility:hidden, animations coupées) le port des personnages, les cavaliers et chevaux du carrousel (`.pf-cav`), le Gardien de l'arrière-plan et la chenille. Depuis la carte raccourcie (v120), tout cela est au-dessus de la carte : le carrousel paraissait vide et le marché figé.
