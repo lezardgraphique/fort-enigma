@@ -13,6 +13,11 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Cadre d'accueil en format vertical (décembre 2026)
+
+- En portrait (rapport ≤ 4/5), la hauteur maximale du cadre d'accueil passe de 70dvh à `min(72dvh - 84px, 760px)` (règle dans le calque `fort-village`) : son bord haut tombe sur les pavés, environ 24 px sous le pied des manèges, au lieu du niveau des toits. Le contenu garde sa taille ; seuls les espacements automatiques se resserrent.
+- Sur ce bord, les pieds des habitants passent 7 px derrière le cadre.
+
 ## Habitants du village (décembre 2026)
 
 - Calque `fort-village` (classes `hv-`) : quatre habitants originaux (Piquette la hérissonne, Bérangère la lapine, Gaspard l'ourson, Hulotte la chouette), peints dans le style des personnages du Fort (dégradés, liseré bleu, accents dorés).
