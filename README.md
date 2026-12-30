@@ -13,6 +13,12 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Habitants posés sur le quai (décembre 2026)
+
+- Les habitants (`fort-village`) ne sont plus dans un calque fixé à l'écran : ils sont ajoutés au port du décor (`.ff-couche.ff-vu .pp-port`, classe `pp-spr hv-hab`) et marchent sur le quai des passants (`__decorsAncres['accueil_<phase>_<P|L>'].quai`), à leur échelle (≈ taille d'un passant), avec la parallaxe, le ralentissement de nuit (`pp-calme`) et un fondu aux extrémités.
+- Teinte selon la phase (sombre la nuit, plus clair le jour) ; ombre au sol fixe, hors du corps qui se dandine.
+- Téléphone à la verticale : `relief-3d.css` exempte `.hv-hab` du masquage du quai à l'accueil ; les habitants marchent juste derrière le bord de la carte. Si une carte recouvre le quai, personne ne passe.
+
 ## Cadre d'accueil en format vertical (décembre 2026)
 
 - En portrait (rapport ≤ 4/5), la hauteur maximale du cadre d'accueil passe de 70dvh à `min(72dvh - 84px, 760px)` (règle dans le calque `fort-village`) : son bord haut tombe sur les pavés, environ 24 px sous le pied des manèges, au lieu du niveau des toits. Le contenu garde sa taille ; seuls les espacements automatiques se resserrent.
