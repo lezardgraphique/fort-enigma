@@ -13,6 +13,11 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Marché visible sur téléphone (décembre 2026)
+
+- `relief-3d.css` : suppression de la règle « téléphone à la verticale, accueil » qui masquait (visibility:hidden, animations coupées) le port des personnages, les cavaliers et chevaux du carrousel (`.pf-cav`), le Gardien de l'arrière-plan et la chenille. Depuis la carte raccourcie (v120), tout cela est au-dessus de la carte : le carrousel paraissait vide et le marché figé.
+- Petit panneau (`.pf-petit`) : la colonne et la tête du panneau Instagram occupent la case, sinon le logo (62 % d'une hauteur nulle) valait 0 px et le panneau restait vide.
+
 ## Habitants posés sur le quai (décembre 2026)
 
 - Les habitants (`fort-village`) ne sont plus dans un calque fixé à l'écran : ils sont ajoutés au port du décor (`.ff-couche.ff-vu .pp-port`, classe `pp-spr hv-hab`) et marchent sur le quai des passants (`__decorsAncres['accueil_<phase>_<P|L>'].quai`), à leur échelle (≈ taille d'un passant), avec la parallaxe, le ralentissement de nuit (`pp-calme`) et un fondu aux extrémités.

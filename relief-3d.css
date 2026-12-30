@@ -223,17 +223,8 @@ body[data-screen="accueil"] .frame-scroll > * { zoom: var(--accueil-zoom, 1); }
   /* un seul bouton « respire » : l'action principale */
   #goSoiree, #goPlateau { animation: none !important; }
 }
-/* Téléphone à la verticale, accueil : le marché et l'intérieur du carrousel sont
-   entièrement derrière la carte. visibility (et non display) garde leur position,
-   que le jeu relit ; la grande roue, le chapiteau, les maisons et le panneau Instagram restent visibles,
-   ainsi que les habitants du village (.hv-hab), qui marchent juste derrière le bord de la carte. */
-@media (hover: none) and (orientation: portrait) and (max-width: 600px) {
-  body[data-screen=accueil] .pp-port > :not(.pf-calque):not(.hb):not(.hv-hab),
-  body[data-screen=accueil] .pp-port > :not(.pf-calque):not(.hb):not(.hv-hab) *,
-  body[data-screen=accueil] .pf-devant > :not(.pf-panneau), body[data-screen=accueil] .pf-devant > :not(.pf-panneau) *,
-  body[data-screen=accueil] .pf-arriere .pp-gardien-port, body[data-screen=accueil] .pf-arriere .pp-gardien-port *,
-  body[data-screen=accueil] .pf-cav, body[data-screen=accueil] .pf-cav *,
-  body[data-screen=accueil] .pf-chenille {
-    visibility: hidden !important; animation: none !important;
-  }
-}
+/* Téléphone à la verticale, accueil : depuis la v120, la carte est assez basse pour laisser voir
+   tout le marché (étals, marchands, panda, Gardien, chevaux du carrousel, habitants). Plus rien n'y est
+   masqué : l'ancienne règle, qui cachait ce que la grande carte recouvrait, laissait un carrousel vide
+   et un marché figé au-dessus de la carte. Le gouverneur FortEngine règle seul la charge. */
+
