@@ -13,6 +13,13 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Habitants du village (décembre 2026)
+
+- Calque `fort-village` (classes `hv-`) : quatre habitants originaux (Piquette la hérissonne, Bérangère la lapine, Gaspard l'ourson, Hulotte la chouette), peints dans le style des personnages du Fort (dégradés, liseré bleu, accents dorés).
+- Ils traversent la place de l'accueil et des menus (au plus deux à la fois, un seul au palier 3), plus grands au premier plan ; sur téléphone, ils marchent sur le bord haut du cadre et attendent que la bulle du Gardien soit partie.
+- Touchés, ils s'arrêtent, saluent et disent une phrase selon l'heure et la saison (bulle `#hv-bulle`, au-dessus du cadre).
+- Désactivé si l'animation est réduite et sur les vieux iPad (`ios-allege`) ; chaque habitant est retiré de la page après son passage. API de test : `FortVillage.habitant()`, `.etat()`, `.dessin(espèce)`.
+
 ## Pauses propres des animations (décembre 2026)
 
 - Le gouverneur de FortEngine ne fige plus une animation décorative en plein geste : ce qui se déplace (flocons, bulles, braises, particules) est escamoté pendant la pause (classe `fe-dort`), le reste revient à sa pose de départ ; une animation arrêtée alors qu'elle était cachée est remise au repos quand elle réapparaît.
