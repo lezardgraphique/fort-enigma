@@ -335,6 +335,21 @@ async function controlerFormat(navigateur, vp) {
   });
   if (ham.err) ko('hameau : ' + ham.err); else ok('hameau : 4 maisons, visite et proposition d\'énigme');
 
+  /* 11 quater — la musique : cinq morceaux présents (MP3 valides, plus longs que leur boucle), style au menu */
+  const mus = await page.evaluate(() => {
+    const M = window.FortMusique; if (!M || !M.pistes) return { err: 'lecteur de musique absent' };
+    if (!document.getElementById('fm-menu-style')) return { err: 'choix du style absent du menu' };
+    return { pistes: Object.entries(M.pistes).map(([nom, p]) => ({ nom, f: p.f, fin: p.b[1] })) };
+  });
+  if (!mus.err) for (const p of mus.pistes) {
+    const chemin = require('path').join(require('path').dirname(FICHIER), p.f), fs = require('fs');
+    if (!fs.existsSync(chemin)) { mus.err = p.nom + ' introuvable'; break; }
+    const o = fs.readFileSync(chemin), debut = o.slice(0, 3).toString('latin1');
+    if (debut !== 'ID3' && !(o[0] === 0xff && (o[1] & 0xe0) === 0xe0)) { mus.err = p.nom + ' n\'est pas un MP3'; break; }
+    if (o.length / (112000 / 8) < p.fin) { mus.err = p.nom + ' : boucle plus longue que le fichier'; break; }
+  }
+  if (mus.err) ko('musique : ' + mus.err); else ok('musique : 5 morceaux présents, boucles valides, style au menu');
+
   /* 12 — le texte du chat n'est jamais interprété comme du HTML */
   const chat = await page.evaluate(async () => {
     const strip = window.__strip;

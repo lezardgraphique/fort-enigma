@@ -13,6 +13,14 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Bande-son v4 : une vraie musique (janvier 2027)
+
+- La musique n'est plus synthétisée par le navigateur : cinq **morceaux originaux** (dossier `musique/`, ≈ 5 Mo), écrits note par note et joués par des instruments enregistrés (banque GeneralUser GS, libre pour tout usage).
+  - **Le Fort** : *Le marché* (taverne : flûte à bec, vièle, luth, violoncelle, tambourin ; 6/8), *Le Fort la nuit* (conte doux : harpe, célesta, boîte à musique, flûte, cordes ; 3/4), *L'épreuve* (orchestre : cordes, cors, trompettes, timbales, taiko).
+  - **Lo-fi rock** : *Lo-fi* (piano électrique, guitare jazz, vinyle) pour les menus et la nuit, *Rock* (guitares saturées, batterie) pour les épreuves.
+- Choix du style dans le menu (« Style de musique »), en plus de l'interrupteur. Boucles sans couture (points de boucle exacts), fondu de 2,5 s entre ambiances, reprise là où l'ambiance s'était arrêtée ; chargement au besoin, puis gardés en cache par le service worker.
+- Sources de la composition et du rendu : `outils/musique/` ; `outils/verifier.js` contrôle les cinq fichiers et le menu.
+
 ## Feu d'artifice et hameau des habitants (janvier 2027)
 
 - **Feu d'artifice** : les bouquets tournaient en boucle et le moteur d'effets pouvait les mettre en pause en plein éclat, figés dans le ciel. Chaque fusée est désormais un tir unique (montée, gerbe d'étincelles qui retombent, extinction), à une position, une taille et des couleurs tirées au hasard, puis retirée de la page. Sur un appareil modeste on tire moins souvent, avec moins d'étincelles, mais rien n'est jamais figé. Le moteur remet aussi au repos (invisible) toute animation en boucle qu'il endort.

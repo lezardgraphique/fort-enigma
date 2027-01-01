@@ -4,7 +4,7 @@
    - Icônes et manifeste : cache d'abord, rafraîchis en arrière-plan.
    - Météo, géolocalisation et chat du Gardien : jamais mis en cache, le jeu
      a déjà ses solutions de repli hors connexion. */
-const VERSION = 'fort-enigma-v126';
+const VERSION = 'fort-enigma-v127';
 const NOYAU = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-masquable-512.png', './favicon.ico', './favicon-32.png', './embleme-fort-enigma.png', './logo-fort-enigma-chargement.webp'];
 // Décors haute définition : gardés dans un cache à part, « fort-enigma-images »,
 // qui survit aux mises à jour du jeu. Avant, chaque nouvelle version
@@ -103,7 +103,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  if (url.pathname.indexOf('/decors/') >= 0) {               // décors : cache d'abord, réseau seulement s'il manque
+  if (url.pathname.indexOf('/decors/') >= 0 || url.pathname.indexOf('/musique/') >= 0) { // décors et musique : cache d'abord, réseau s'il manque
     e.respondWith(caches.open(IMAGES).then((c) => c.match(req).then((r) => r || fetch(req).then((rep) => {
       if (rep && rep.status === 200) c.put(req, rep.clone()).catch(() => null);
       return rep;
