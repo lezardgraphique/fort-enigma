@@ -286,6 +286,33 @@ async function controlerFormat(navigateur, vp) {
   if (menu.err || !menu.ok) ko('menu ☰ : le Registre du Fort ne s\'ouvre pas' + (menu.err ? ' (' + menu.err + ')' : ''));
   else ok('menu ☰ : le Registre du Fort s\'ouvre, en partie comme hors partie');
 
+  /* 11 bis — énigmes des habitants : le parcours complet, par l'habitant, jusqu'au tampon RÉUSSI */
+  const enig = await page.evaluate(async () => {
+    const F = window.FortEnigmes; if (!F) return { err: 'calque des énigmes absent' };
+    try { go('accueil'); } catch (_) {}
+    const cle = 'fort-enigmes', avant = localStorage.getItem(cle);
+    try {
+      F._reinitialiser();
+      const dort = (ms) => new Promise((r) => setTimeout(r, ms));
+      if (F.marque('ourson') !== 'neuve') return { err: 'Gaspard devrait porter un « ! »' };
+      if (!F.parler('ourson')) return { err: 'Gaspard ne propose pas d\'énigme' };
+      await dort(1300);
+      const go1 = document.querySelector('.en-voile .en-go'); if (!go1) return { err: 'pas de proposition' };
+      go1.click(); await dort(150);
+      const P = F.banque.find((x) => x.id === 'e03');
+      const choix = document.querySelector('.en-choix button[data-i="' + P.reponse + '"]'); if (!choix) return { err: 'réponses absentes' };
+      choix.click(); document.querySelector('.en-valider').click(); await dort(200);
+      if (!document.querySelector('.en-tampon.en-reussi')) return { err: 'valider ne fait rien après la proposition' };
+      if (F.marque('ourson') !== 'neuve' || !document.querySelector('.en-suite')) return { err: 'l\'énigme suivante n\'est pas proposée' };
+      return { ok: true };
+    } finally {
+      try { F.fermer(); } catch (_) {}
+      if (avant === null) localStorage.removeItem(cle); else localStorage.setItem(cle, avant);
+    }
+  });
+  if (enig.err) ko('énigmes des habitants : ' + enig.err);
+  else ok('énigmes des habitants : proposées par l\'habitant, résolues, suivante proposée');
+
   /* 12 — le texte du chat n'est jamais interprété comme du HTML */
   const chat = await page.evaluate(async () => {
     const strip = window.__strip;

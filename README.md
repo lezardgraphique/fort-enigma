@@ -13,6 +13,13 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Énigmes : mieux les repérer (janvier 2027)
+
+- **Marque au-dessus des habitants** (`.hv-marque`, taille fixe en pixels) : « ! » doré pour une énigme neuve, « ? » bleu pour une énigme commencée, rien quand l'habitant n'en a plus (`FortEnigmes.marque(espèce)`, rafraîchie par `FortVillage.marques()`).
+- Les habitants qui gardent une énigme passent 7 fois sur 10 ; `FortVillage.habitant(espèce)` fait venir un habitant précis (jusqu'à 3 sur la place).
+- Carnet : toucher une énigme verrouillée fait venir l'habitant qui la garde. Après une réussite : bouton « Énigme suivante ». Pastille sur l'entrée du menu ☰ (énigmes commencées, non résolues). Conseil unique au premier habitant marqué visible.
+- Correction : l'énigme courante était remise à zéro quand sa fenêtre remplaçait la proposition, et « Valider » ne faisait plus rien. `outils/verifier.js` vérifie désormais ce parcours complet (habitant → proposition → réponse → RÉUSSI → énigme suivante).
+
 ## Les énigmes des habitants (janvier 2027)
 
 Calque `fort-enigmes` (classes `en-`, désactivable avec `?enigmes=0`), créations originales dans l'esprit des jeux d'énigmes à la professeur.

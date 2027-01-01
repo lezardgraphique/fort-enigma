@@ -1,6 +1,6 @@
 {
- "version": "2027-01-01 15:30",
+ "version": "2027-01-01 17:30",
  "nouveautes": [
-  "Les habitants de la place posent des énigmes : 12 énigmes numérotées, une valeur en éclats qui baisse à chaque erreur, des jetons d'indice cachés dans le décor, un bloc-notes et un carnet d'énigmes (menu ☰)."
+  "Un « ! » doré signale les habitants qui ont une énigme (un « ? » quand elle est commencée). Énigme suivante proposée après une réussite, habitants à faire venir depuis le carnet, et correction du bouton Valider après une proposition."
  ]
 }
