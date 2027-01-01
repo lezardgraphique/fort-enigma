@@ -313,6 +313,28 @@ async function controlerFormat(navigateur, vp) {
   if (enig.err) ko('énigmes des habitants : ' + enig.err);
   else ok('énigmes des habitants : proposées par l\'habitant, résolues, suivante proposée');
 
+  /* 11 ter — le hameau : quatre maisons, visite d'un habitant qui propose son énigme ; feu d'artifice en tirs uniques */
+  const ham = await page.evaluate(async () => {
+    const V = window.FortVillage; if (!V || !V.hameau) return { err: 'hameau absent' };
+    const cle = 'fort-enigmes', avant = localStorage.getItem(cle), dort = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      window.FortEnigmes._reinitialiser();
+      if (!document.getElementById('hv-menu')) return { err: 'entrée « Le hameau » absente du menu' };
+      V.hameau(); await dort(100);
+      const m = document.querySelectorAll('.hv-hameau .hv-maison');
+      if (m.length !== 4) return { err: m.length + ' maisons au lieu de 4' };
+      if (document.querySelectorAll('.hv-hameau .hv-boite.hv-m-neuve').length !== 4) return { err: 'boîtes aux lettres sans « ! »' };
+      document.querySelector('.hv-maison[data-espece="lapin"]').click(); await dort(1800);
+      if (document.querySelector('.hv-hameau')) return { err: 'le hameau reste ouvert après la visite' };
+      if (!document.querySelector('.en-voile .en-go')) return { err: 'Bérangère ne propose pas son énigme' };
+      return { ok: true };
+    } finally {
+      try { window.FortEnigmes.fermer(); V.fermerHameau(); } catch (_) {}
+      if (avant === null) localStorage.removeItem(cle); else localStorage.setItem(cle, avant);
+    }
+  });
+  if (ham.err) ko('hameau : ' + ham.err); else ok('hameau : 4 maisons, visite et proposition d\'énigme');
+
   /* 12 — le texte du chat n'est jamais interprété comme du HTML */
   const chat = await page.evaluate(async () => {
     const strip = window.__strip;

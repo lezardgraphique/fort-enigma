@@ -13,6 +13,12 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Feu d'artifice et hameau des habitants (janvier 2027)
+
+- **Feu d'artifice** : les bouquets tournaient en boucle et le moteur d'effets pouvait les mettre en pause en plein éclat, figés dans le ciel. Chaque fusée est désormais un tir unique (montée, gerbe d'étincelles qui retombent, extinction), à une position, une taille et des couleurs tirées au hasard, puis retirée de la page. Sur un appareil modeste on tire moins souvent, avec moins d'étincelles, mais rien n'est jamais figé. Le moteur remet aussi au repos (invisible) toute animation en boucle qu'il endort.
+- **Le hameau** (menu → 🏡 Le hameau) : la maison de chaque habitant (terrier moussu de Piquette, chaumière de Bérangère, cabane de Gaspard, tour de Hulotte), fenêtres allumées le soir, boîte aux lettres « ! » / « ? » / ✦ et compte des énigmes résolues. Toucher une maison : l'habitant salue ou propose son énigme.
+- `outils/verifier.js` vérifie le hameau (4 maisons, visite, proposition d'énigme).
+
 ## Énigmes : mieux les repérer (janvier 2027)
 
 - **Marque au-dessus des habitants** (`.hv-marque`, taille fixe en pixels) : « ! » doré pour une énigme neuve, « ? » bleu pour une énigme commencée, rien quand l'habitant n'en a plus (`FortEnigmes.marque(espèce)`, rafraîchie par `FortVillage.marques()`).
