@@ -13,6 +13,19 @@ qui rejoignent aussitôt le jeu.
 
 ---
 
+## Les énigmes des habitants (janvier 2027)
+
+Calque `fort-enigmes` (classes `en-`, désactivable avec `?enigmes=0`), créations originales dans l'esprit des jeux d'énigmes à la professeur.
+
+- **12 énigmes de logique** numérotées, trois par habitant (Piquette, Bérangère, Gaspard, Hulotte), chacune illustrée au trait doré. Réponse par nombre ou par choix parmi quatre. La banque est entre `/*BANQUE*/` et `/*FIN BANQUE*/`.
+- **Proposées par les habitants** : toucher un habitant sur la place lui fait annoncer sa prochaine énigme non résolue (`FortEnigmes.parler`, appelé par `fort-village`), puis la proposer.
+- **Valeur en éclats** (20 à 50) : chaque mauvaise réponse retire 20 % de la valeur de départ, sans descendre sous 40 %. Tampons « RÉUSSI » / « RATÉ », solution expliquée.
+- **Jetons d'indice** : 3 au départ, puis jusqu'à 3 par jour cachés dans le décor (cachettes invisibles dans `.pp-port`, loupe au survol, lueur discrète). 3 indices à 1 jeton, puis un super-indice à 2 jetons ; un indice débloqué le reste.
+- **Bloc-notes** (crayon, craie, encre rouge, gomme) par-dessus l'énigme, gardé par énigme ; **Carnet d'énigmes** dans le menu ☰ (verrouillées, commencées, résolues, total d'éclats et de jetons).
+- Mémoire locale : `localStorage["fort-enigmes"]`.
+- **Test** : `node outils/test-enigmes.mjs` résout chaque énigme par force brute, indépendamment des réponses écrites, et vérifie qu'elle n'a qu'une solution. Il tourne dans la CI « Vérification du jeu ».
+- Avant d'ajouter une énigme : lui écrire un solveur dans ce test.
+
 ## Panneau Instagram : deux types de jeton (décembre 2026)
 
 - `netlify/functions/instagram.mjs` accepte le jeton de la connexion Instagram (« IG… », 60 jours, prolongé chaque semaine via `graph.instagram.com`) et celui de la connexion unifiée Meta (« EAA… », utilisateur système sans expiration, via `graph.facebook.com/v21.0/<id du compte>` ; id par défaut celui de @thomas_lzg, remplaçable par `INSTAGRAM_USER_ID`).
